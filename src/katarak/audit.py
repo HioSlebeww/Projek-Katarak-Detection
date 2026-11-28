@@ -223,3 +223,53 @@ def _has_tabulate() -> bool:
     except ImportError:
         return False
     return True
+
+
+def rim_audit(manifest: str | Path, data_root: str | Path, out_dir: str | Path,
+              splits: tuple[str, ...] = ("train", "valid"), threshold: float = 0.05) -> dict:
+    """Audit artefak tepi masker fundus ("notch") per sumber × kelas (Fase 3).
+
+    Grad-CAM menunjukkan CNN kadang menyorot tonjolan kecil di tepi lingkaran fundus. Jika
+    tonjolan ini lebih sering di satu kelas, ia adalah shortcut. Default hanya train+valid —
+    test set tetap terkunci.
+    """
+    from sklearn.metrics import roc_auc_score
+
+    from .preprocessing import crop_fundus, rim_notch_score
+
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    df = pd.read_csv(manifest)
+    df = df[df["split"].isin(splits)].reset_index(drop=True)
+    scores = []
+    for rel in df["relpath"]:
+        img = read_image(Path(data_root) / rel)
+        scores.append(np.nan if img is None else rim_notch_score(crop_fundus(img)))
+    df["notch_score"] = scores
+    df["notch"] = df["notch_score"] > threshold
+    df.to_csv(out_dir / "rim_notch.csv", index=False)
+
+    ok = df.dropna(subset=["notch_score"])
+    by_group = (ok.groupby(["source", "class_name"])
+                .agg(n=("notch", "size"), notch_rate=("notch", "mean"),
+                     score_median=("notch_score", "median"))
+                .round(4).reset_index())
+    by_class = ok.groupby("class_name")["notch"].mean().round(4).to_dict()
+
+    def auc(d: pd.DataFrame) -> float | None:
+        return round(float(roc_auc_score(d["label"], d["notch_score"])), 4) \
+            if d["label"].nunique() == 2 else None
+
+    summary = {
+        "splits": list(splits),
+        "threshold": threshold,
+        "n": int(len(ok)),
+        "n_unreadable": int(df["notch_score"].isna().sum()),
+        "notch_rate_by_class": by_class,
+        # AUC skor notch saja untuk menebak label: 0.5 = tidak informatif.
+        "label_auc_all": auc(ok),
+        "label_auc_within_odir": auc(ok[ok["source"] == "odir"]),
+        "by_source_class": by_group.to_dict(orient="records"),
+    }
+    (out_dir / "rim_notch.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    return summary

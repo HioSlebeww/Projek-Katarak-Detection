@@ -14,7 +14,7 @@ from joblib import Parallel, delayed
 from sklearn.model_selection import StratifiedGroupKFold
 
 from ..config import PreprocessingConfig
-from ..preprocessing import crop_fundus, harmonize, read_image
+from ..preprocessing import apply_circle_mask, crop_fundus, harmonize, read_image
 from ..sources import infer_source, patient_group
 
 logger = logging.getLogger(__name__)
@@ -24,12 +24,16 @@ IMAGENET_STD = (0.229, 0.224, 0.225)
 
 
 def preprocess_rgb(image_bgr: np.ndarray, cfg: PreprocessingConfig) -> np.ndarray:
-    """BGR -> RGB uint8 (image_size, image_size, 3). Urutan: [crop] -> [harmonisasi] -> resize.
+    """BGR -> RGB uint8 (image_size, image_size, 3).
+
+    Urutan: [crop] -> [masker lingkaran] -> [harmonisasi] -> resize.
 
     CLAHE/grayscale khusus GLCM sengaja tidak dipakai: CNN pretrained mengharapkan RGB natural.
     """
     if cfg.crop_fundus:
         image_bgr = crop_fundus(image_bgr)
+    if cfg.circle_mask:
+        image_bgr = apply_circle_mask(image_bgr, cfg.circle_mask)
     if cfg.harmonize_size or cfg.jpeg_quality or cfg.harmonize_blur:
         image_bgr = harmonize(image_bgr, cfg.harmonize_size, cfg.jpeg_quality, cfg.harmonize_blur)
     size = cfg.image_size

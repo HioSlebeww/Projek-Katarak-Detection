@@ -1,0 +1,130 @@
+{
+  "experiment": "v3_cnn_harmonized",
+  "arch": "efficientnet_b0",
+  "n": 838,
+  "mixed_sources": [
+    "odir"
+  ],
+  "C_single_source": {
+    "odir": {
+      "n_samples": 334,
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall_sensitivity": 1.0,
+      "specificity": 1.0,
+      "f1": 1.0,
+      "roc_auc": 1.0,
+      "confusion_matrix": {
+        "tn": 138,
+        "fp": 0,
+        "fn": 0,
+        "tp": 196
+      },
+      "ci95": {
+        "accuracy": [
+          1.0,
+          1.0
+        ],
+        "balanced_accuracy": [
+          1.0,
+          1.0
+        ],
+        "recall_sensitivity": [
+          1.0,
+          1.0
+        ],
+        "specificity": [
+          1.0,
+          1.0
+        ],
+        "roc_auc": [
+          0.9999999999999999,
+          1.0
+        ]
+      }
+    }
+  },
+  "D_cross_source": {
+    "odir": {
+      "n_samples": 334,
+      "accuracy": 0.9970059880239521,
+      "precision": 1.0,
+      "recall_sensitivity": 0.9948979591836735,
+      "specificity": 1.0,
+      "f1": 0.9974424552429667,
+      "roc_auc": 1.0,
+      "confusion_matrix": {
+        "tn": 138,
+        "fp": 0,
+        "fn": 1,
+        "tp": 195
+      },
+      "ci95": {
+        "accuracy": [
+          0.990625,
+          1.0
+        ],
+        "balanced_accuracy": [
+          0.9917582417582418,
+          1.0
+        ],
+        "recall_sensitivity": [
+          0.9835164835164835,
+          1.0
+        ],
+        "specificity": [
+          1.0,
+          1.0
+        ],
+        "roc_auc": [
+          0.9999999999999999,
+          1.0
+        ]
+      }
+    }
+  },
+  "E_probe_imagenet": [
+    {
+      "class": "normal",
+      "sources": [
+        "eyepacs",
+        "odir"
+      ],
+      "n": 427,
+      "roc_auc": 0.9977684168296475,
+      "median_abs_d": 0.38598844216519645
+    },
+    {
+      "class": "cataract",
+      "sources": [
+        "odir",
+        "lowres_cataract"
+      ],
+      "n": 341,
+      "roc_auc": 1.0,
+      "median_abs_d": 0.32471827905983336
+    }
+  ],
+  "E_probe_finetuned": [
+    {
+      "class": "normal",
+      "sources": [
+        "eyepacs",
+        "odir"
+      ],
+      "n": 427,
+      "roc_auc": 0.9563712953211975,
+      "median_abs_d": 0.22720232132683318
+    },
+    {
+      "class": "cataract",
+      "sources": [
+        "odir",
+        "lowres_cataract"
+      ],
+      "n": 341,
+      "roc_auc": 0.9996481351161154,
+      "median_abs_d": 0.44416026468253456
+    }
+  ]
+}

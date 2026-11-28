@@ -29,6 +29,9 @@ class PreprocessingConfig:
     harmonize_size: int | None = None   # resize (INTER_AREA) ke NxN sebelum diproses
     jpeg_quality: int | None = None     # re-encode JPEG dengan kualitas ini (mis. 75)
     harmonize_blur: float | None = None  # Gaussian sigma sebelum re-encode (hapus artefak blok)
+    # Masker lingkaran: hitamkan di luar radius (rasio × setengah sisi terpanjang) setelah crop.
+    # Menghapus artefak tepi/masker kamera (mis. "notch") yang bisa menjadi shortcut sumber.
+    circle_mask: float | None = None
 
 
 @dataclass

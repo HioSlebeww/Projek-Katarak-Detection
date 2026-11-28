@@ -126,6 +126,38 @@ def cnn_train(cfg: Config, eval_test: bool = False) -> dict:
     return metrics
 
 
+def cnn_evaluate(model_path: str | Path, split: str = "valid", data_root: str | None = None,
+                 output_dir: str | Path | None = None) -> dict:
+    """Evaluasi model.pt yang SUDAH dilatih pada satu split, tanpa melatih ulang.
+
+    Dipakai untuk evaluasi test terkunci: model yang diuji identik dengan model yang dipilih di
+    data dev (melatih ulang di GPU tidak deterministik). Threshold tetap dari bundle (0.5).
+    """
+    model, cfg = load_model(model_path)
+    if data_root:
+        cfg.data.root = data_root
+    bundle = torch.load(model_path, map_location="cpu", weights_only=False)
+    thr = float(bundle.get("threshold", 0.5))
+    out = Path(output_dir or Path(model_path).parent)
+    out.mkdir(parents=True, exist_ok=True)
+    df, images = prepare(cfg, include_test=split == "test", splits=[split])
+    y = df["label"].to_numpy()
+    prob = predict(model, _ds(cfg, images, y, False), cfg.deep)
+    pred = (prob >= thr).astype(int)
+    metrics = evaluate_split(y, pred, prob, df["path"], df["class_name"], cfg.seed)
+    metrics.update({"experiment": cfg.experiment_name, "split": split, "threshold": thr,
+                    "model": str(model_path)})
+    plot_confusion_matrix(y, pred, cfg.data.classes, out / f"confusion_matrix_{split}.png",
+                          f"{cfg.experiment_name} — {split}")
+    df[["path", "label", "class_name", "source"]].assign(
+        predicted=pred, prob_cataract=prob, correct=pred == y
+    ).to_csv(out / f"predictions_{split}.csv", index=False)
+    (out / f"metrics_{split}.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
+    print(f"=== {cfg.experiment_name} — {split} (n={len(y)}, threshold {thr}) ===")
+    print(f"{format_metrics(metrics)}\n{format_ci(metrics)}")
+    return metrics
+
+
 # --------------------------------------------------------------------------- protokol C/D/E
 def _summ(y: np.ndarray, prob: np.ndarray, paths, classes, seed: int) -> dict:
     m = evaluate_split(y, (prob >= 0.5).astype(int), prob, paths, classes, seed)

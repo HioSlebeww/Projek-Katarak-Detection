@@ -1,7 +1,8 @@
 """Command line interface `katarak`.
 
 Perintah: train, evaluate, predict, audit, make-splits, bias-report, compare,
-cnn-train, cnn-protocols, gradcam (Fase 3, butuh `pip install -e ".[deep]"`).
+cnn-train, cnn-evaluate, cnn-protocols, gradcam (Fase 3, butuh `pip install -e ".[deep]"`),
+rim-audit.
 """
 
 from __future__ import annotations
@@ -68,6 +69,15 @@ def _cmd_audit(args: argparse.Namespace) -> None:
     run_audit(cfg, args.output_dir)
 
 
+def _cmd_rim_audit(args: argparse.Namespace) -> None:
+    from .audit import rim_audit
+
+    s = rim_audit(args.manifest, args.data_root, args.output_dir, tuple(args.splits),
+                  args.threshold)
+    print(json.dumps({k: s[k] for k in ("n", "notch_rate_by_class", "label_auc_all",
+                                        "label_auc_within_odir")}, indent=2))
+
+
 def _cmd_make_splits(args: argparse.Namespace) -> None:
     from .splits import make_splits, manifest_from_directory, manifest_from_metadata
 
@@ -119,6 +129,14 @@ def _cmd_cnn_train(args: argparse.Namespace) -> None:
     cnn_train(_deep_cfg(args), eval_test=args.eval_test)
 
 
+def _cmd_cnn_evaluate(args: argparse.Namespace) -> None:
+    from .deep.experiment import cnn_evaluate
+
+    if args.split == "test" and not args.eval_test:
+        raise SystemExit("Test set terkunci: tambahkan --eval-test untuk evaluasi akhir.")
+    cnn_evaluate(args.model, args.split, args.data_root, args.output_dir)
+
+
 def _cmd_cnn_protocols(args: argparse.Namespace) -> None:
     from .deep.experiment import cnn_protocols
 
@@ -167,6 +185,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--output-dir", type=Path)
     p.set_defaults(func=_cmd_audit)
 
+    p = sub.add_parser("rim-audit",
+                       help="Fase 3: prevalensi notch di tepi masker fundus per sumber × kelas")
+    p.add_argument("--manifest", "-m", default="data/splits/v2.csv")
+    p.add_argument("--data-root", required=True)
+    p.add_argument("--output-dir", "-o", default="artifacts/audit/rim")
+    p.add_argument("--splits", nargs="+", default=["train", "valid"],
+                   choices=["train", "valid"], help="Test set tidak diizinkan (terkunci)")
+    p.add_argument("--threshold", type=float, default=0.05)
+    p.set_defaults(func=_cmd_rim_audit)
+
     p = sub.add_parser("make-splits",
                        help="Dataset bersih v2: dedup, split per pasien, test terkunci")
     p.add_argument("--config", "-c", required=True, type=Path,
@@ -209,6 +237,15 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--eval-test", action="store_true",
                    help="Evaluasi test set terkunci (HANYA untuk evaluasi akhir)")
     p.set_defaults(func=_cmd_cnn_train)
+
+    p = sub.add_parser("cnn-evaluate",
+                       help="Fase 3: evaluasi model.pt tersimpan (tanpa latih ulang)")
+    p.add_argument("--model", "-m", required=True, type=Path, help="artifacts/<exp>/model.pt")
+    p.add_argument("--split", default="valid", choices=["valid", "test"])
+    p.add_argument("--data-root")
+    p.add_argument("--output-dir", help="Default: folder model.pt")
+    p.add_argument("--eval-test", action="store_true", help="Izinkan split test (sekali saja)")
+    p.set_defaults(func=_cmd_cnn_evaluate)
 
     p = sub.add_parser("cnn-protocols",
                        help="Fase 3: protokol bias C/D/E untuk CNN (train+valid saja)")

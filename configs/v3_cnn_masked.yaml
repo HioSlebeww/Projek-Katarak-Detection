@@ -1,0 +1,37 @@
+# v3 · CNN EfficientNet-B0 — harmonized + MASKER LINGKARAN (ablation, Fase 3).
+# Hipotesis dari Grad-CAM v3_cnn_harmonized: CNN menyorot "notch" (tonjolan masker kamera) di
+# tepi kanan atas lingkaran fundus, yang muncul di sebagian sumber katarak. Masker lingkaran
+# (radius 0.95 × setengah sisi terpanjang setelah crop) menghapus tepi itu untuk SEMUA gambar.
+# Satu-satunya beda dengan v3_cnn_harmonized adalah `circle_mask`.
+experiment_name: v3_cnn_masked
+seed: 42
+
+data:
+  root: data/raw
+  manifest: data/splits/v2.csv
+  classes: [normal, cataract]
+
+preprocessing:
+  image_size: 224
+  crop_fundus: true
+  circle_mask: 0.95
+  harmonize_size: 224
+  jpeg_quality: 75
+
+deep:
+  arch: efficientnet_b0
+  pretrained: true
+  epochs: 25
+  batch_size: 32
+  lr: 0.0003
+  weight_decay: 0.0001
+  freeze_epochs: 1
+  patience: 6
+  early_stop_frac: 0.15
+  augment: true
+  dropout: 0.2
+
+evaluation:
+  report_test: false
+
+output_dir: artifacts

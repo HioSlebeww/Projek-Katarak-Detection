@@ -82,7 +82,12 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
       (ImageNet saja vs setelah fine-tuning)
 - [x] `katarak gradcam`: galeri + **metrik kuantitatif massa perhatian di luar retina**
 - [x] Config `v3_cnn_raw` vs `v3_cnn_harmonized` + `notebooks/colab_v3_cnn.ipynb` (GPU T4)
-- [ ] 🔄 **Jalankan notebook v3 di Colab** → bandingkan dengan GLCM → pilih CNN → test (sekali)
+- [x] Run v3 di Colab: CNN valid 99,3%, protokol D 99,7–100% (tanpa harmonisasi pun), probe sumber
+      embedding 0,95–1,0; Grad-CAM: fokus diskus/pembuluh (normal), difus ke tepi (katarak) → FINDINGS §6
+- [x] Hipotesis shortcut "notch" dari Grad-CAM → `katarak rim-audit`, config `v3_cnn_masked`
+      (masker lingkaran), aturan seleksi **pra-registrasi**, `katarak cnn-evaluate` (test tanpa latih ulang)
+- [ ] 🔄 **Jalankan `notebooks/colab_v3_final.ipynb`** → audit notch + ablation → seleksi otomatis →
+      test CNN (sekali) → tulis FINDINGS §6.4 + Model Card CNN
 - [ ] (Opsional) GLCM + embedding CNN digabung; kalibrasi probabilitas (reliability diagram)
 - [ ] (Opsional) uji generalisasi pada dataset eksternal; ekstensi **4 kelas AMDNet23** (Normal, Diabetes, AMD, Cataract)
 - [ ] Tabel perbandingan akhir: akurasi, sensitivity, specificity, ROC-AUC, ukuran model, latency
@@ -103,12 +108,12 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 
 ## 3. Urutan Kerja Berikutnya (konkret)
 
-1. Jalankan `notebooks/colab_v3_cnn.ipynb` (runtime **T4 GPU**, *Run all*) → bagikan
-   `katarak_results/v3_cnn`.
-2. Analisis CNN vs GLCM pada protokol C/D/E + Grad-CAM. Pilih CNN (raw vs harmonized) **tanpa**
-   melihat test.
-3. Evaluasi CNN terpilih di test set **satu kali** (`katarak cnn-train ... --eval-test`). Test sudah
-   pernah dibuka untuk model GLCM, dan ini dicatat terbuka di laporan.
+1. ✅ `notebooks/colab_v3_cnn.ipynb` dijalankan; hasil dianalisis di FINDINGS §6.1–6.3.
+2. Jalankan `notebooks/colab_v3_final.ipynb` (runtime **T4 GPU**, *Run all*, ±25 menit) → bagikan
+   `katarak_results/v3_final`. Notebook memilih CNN dengan aturan pra-registrasi (data dev saja) lalu
+   membuka test **satu kali** (`katarak cnn-evaluate --eval-test`). Test sudah pernah dibuka untuk
+   GLCM, dan ini dicatat terbuka di laporan.
+3. Tulis FINDINGS §6.4 (hasil notch + test CNN vs GLCM) dan Model Card versi CNN.
 4. Fase 4: demo Gradio (prediksi + Grad-CAM + disclaimer) di Hugging Face Spaces.
 
 ## 4. Skill yang Ditunjukkan ke Rekruter

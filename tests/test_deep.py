@@ -97,5 +97,34 @@ def test_cnn_end_to_end(manifest_dataset, tmp_path):
     assert 0 <= summary["cam_outside_mean"] <= 1
     assert (exp / "gradcam" / "gradcam_valid_samples.png").exists()
 
+    # Evaluasi model tersimpan (tanpa latih ulang) harus sama persis dengan hasil cnn_train.
+    from katarak.cli import main
+
+    with pytest.raises(SystemExit):
+        main(["cnn-evaluate", "-m", str(exp / "model.pt"), "--split", "test"])
+    ev_dir = tmp_path / "ev"
+    main(["cnn-evaluate", "-m", str(exp / "model.pt"), "--split", "valid",
+          "--output-dir", str(ev_dir)])
+    ev = json.loads((ev_dir / "metrics_valid.json").read_text())
+    assert ev["accuracy"] == pytest.approx(metrics["valid"]["accuracy"])
+    main(["cnn-evaluate", "-m", str(exp / "model.pt"), "--split", "test", "--eval-test",
+          "--output-dir", str(ev_dir)])
+    n_test = int((pd.read_csv(man)["split"] == "test").sum())
+    assert json.loads((ev_dir / "metrics_test.json").read_text())["n_samples"] == n_test
+
     test_metrics = cnn_train(cfg, eval_test=True)
     assert "test" in test_metrics
+
+
+def test_preprocess_rgb_applies_circle_mask():
+    import numpy as np
+
+    from katarak.config import PreprocessingConfig
+    from katarak.deep.data import preprocess_rgb
+
+    img = np.full((120, 120, 3), 200, np.uint8)  # persegi penuh: sudut terang
+    plain = preprocess_rgb(img, PreprocessingConfig(image_size=64, crop_fundus=True))
+    masked = preprocess_rgb(img, PreprocessingConfig(image_size=64, crop_fundus=True,
+                                                     circle_mask=0.95))
+    assert plain[0, 0].min() > 150 and masked[0, 0].max() == 0
+    assert masked[32, 32].min() > 150
