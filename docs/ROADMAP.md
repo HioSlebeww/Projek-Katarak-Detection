@@ -29,8 +29,8 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 - [x] `pyproject.toml`, `requirements.txt`, `.gitignore` (data & artefak tidak di-commit), LICENSE
 - [x] README dengan hasil baseline, quickstart lokal & Colab, disclaimer medis
 - [x] `data/README.md` (struktur dataset)
-- [x] Dugaan sumber dataset dari pola nama file di `data/README.md`
-- [ ] **Konfirmasi link + lisensi tiap sumber dataset** ← perlu info dari pemilik proyek
+- [x] Sumber dataset: **AMDNet23** (Mendeley) + pemetaan ke sumber aslinya di `data/README.md`
+- [ ] Konfirmasi: apakah kelas **Normal** juga diambil dari AMDNet23? (komposisinya cocok dengan Tabel 1 paper)
 - [ ] (Opsional) simpan notebook skripsi di `notebooks/01_baseline_glcm_rf.ipynb`
 
 ### ✅ Fase 1 — Refactor Notebook → Package Python
@@ -68,7 +68,7 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
       (CNN sangat rawan shortcut sumber → protokol D & Grad-CAM wajib)
 - [ ] **Grad-CAM**: apakah model melihat lensa/kekeruhan atau tepi gambar/latar? (bukti tidak ada shortcut)
 - [ ] (Opsional) GLCM + embedding CNN digabung; kalibrasi probabilitas (reliability diagram)
-- [ ] (Opsional) uji generalisasi pada dataset eksternal; ekstensi multi-kelas (glaukoma, DR) dari ODIR
+- [ ] (Opsional) uji generalisasi pada dataset eksternal; ekstensi **4 kelas AMDNet23** (Normal, Diabetes, AMD, Cataract)
 - [ ] Tabel perbandingan akhir: akurasi, sensitivity, specificity, ROC-AUC, ukuran model, latency
 
 ### ⬜ Fase 4 — Serving Minimal (bukti produksi, gaya MLE)
@@ -87,11 +87,10 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 
 ## 3. Urutan Kerja Berikutnya (konkret)
 
-1. Konfirmasi sumber/link dataset (Kaggle ODIR-5K, EyePACS, dsb.) → isi `data/README.md`.
-2. Implementasi `katarak make-splits` (dataset bersih v2) + opsi harmonisasi di preprocessing.
-3. Jalankan ulang audit + bias-report pada data yang sudah diharmonisasi → bandingkan dengan
+1. Implementasi `katarak make-splits` (dataset bersih v2) + opsi harmonisasi di preprocessing.
+2. Jalankan ulang audit + bias-report pada data yang sudah diharmonisasi → bandingkan dengan
    `reports/2026-11-28/`.
-4. Lanjut ablation & perbandingan model dengan protokol C/D sebagai metrik utama.
+3. Lanjut ablation & perbandingan model dengan protokol C/D sebagai metrik utama.
 
 ## 4. Skill yang Ditunjukkan ke Rekruter
 

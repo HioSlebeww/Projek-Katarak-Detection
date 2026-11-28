@@ -1,15 +1,16 @@
 """Menebak sumber dataset & ID pasien dari nama file.
 
-Dataset skripsi adalah gabungan beberapa dataset publik. Pola nama file berikut ditemukan
-lewat `katarak audit` (lihat docs/FINDINGS.md):
+Dataset skripsi diambil dari AMDNet23 (Mendeley Data, doi:10.17632/yj35kjgrv3.1), yang
+merupakan kompilasi beberapa dataset publik. Pola nama file berikut ditemukan lewat
+`katarak audit` dan dicocokkan dengan Tabel 1 paper AMDNet23 (lihat data/README.md):
 
-| Pola                      | Dugaan sumber                    | Kelas yang ada    |
-|---------------------------|----------------------------------|-------------------|
-| `10007_left.jpeg`         | EyePACS (Kaggle DR detection)    | normal saja       |
-| `2203_right.jpg`          | ODIR-5K                          | normal + katarak  |
-| `_90_4479779.jpg`         | dataset katarak resolusi rendah  | katarak saja      |
-| `img_0501.jpg`            | dataset katarak lain             | katarak saja      |
-| `cataract_083.jpg`        | dataset katarak lain             | katarak saja      |
+| Pola                      | Sumber asli (dugaan)                      | Kelas yang ada    |
+|---------------------------|-------------------------------------------|-------------------|
+| `10007_left.jpeg`         | DR-200 / Kaggle DR 2015 (EyePACS)         | normal saja       |
+| `2203_right.jpg`          | ODIR-5K                                   | normal + katarak  |
+| `_90_4479779.jpg`         | Eye_Diseases_Classification (Kaggle)      | katarak saja      |
+| `img_0501.jpg`            | Fundus Dataset                            | katarak saja      |
+| `cataract_083.jpg`        | Fundus Dataset (resolusi sama dgn img_)   | katarak saja      |
 
 `Copy of X.jpg` dan `X (1).jpg` adalah salinan manual dari `X.jpg`.
 """

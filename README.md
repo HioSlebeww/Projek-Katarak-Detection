@@ -4,7 +4,8 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 
-Klasifikasi **normal vs katarak** dari citra fundus retina. Proyek ini berawal dari skripsi
+Klasifikasi **normal vs katarak** dari citra fundus retina
+(data: kelas Normal & Cataract dari [AMDNet23](https://data.mendeley.com/datasets/yj35kjgrv3/1)). Proyek ini berawal dari skripsi
 (*GLCM + Random Forest*, notebook Google Colab) dan dikembangkan menjadi pipeline ML yang
 **reproducible, teruji, dan bisa dievaluasi dengan jujur**.
 
@@ -24,7 +25,8 @@ Dievaluasi dengan beberapa protokol, karena dataset ternyata **terkonfundasi sum
 | CNN transfer learning + Grad-CAM | *Fase 3* | |
 
 > 🔎 **Temuan utama:** kelas bisa ditebak **93,7%** hanya dari metadata file (resolusi/ukuran),
-> karena ~60% gambar berasal dari sumber yang hanya punya satu kelas. Ditambah 23 salinan file
+> karena AMDNet23 menyusun tiap kelas dari kombinasi dataset sumber yang berbeda (~60% gambar
+> berasal dari sumber yang hanya menyumbang satu kelas). Ditambah 23 salinan file
 > dan 37 pasien yang bocor antar split. Model memang menangkap sinyal katarak yang nyata
 > (protokol C), tetapi pada sumber baru **1 dari 4 katarak terlewat** (protokol D).
 > Langkah mitigasi ada di [ROADMAP](docs/ROADMAP.md).
