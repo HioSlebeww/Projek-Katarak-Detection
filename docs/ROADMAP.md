@@ -49,9 +49,12 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 - [x] Audit + baseline + improved pada dataset asli → baseline identik dengan skripsi (94,53%)
 - [x] Temuan: shortcut metadata 93,7%, 23 salinan, 37 pasien bocor, ~60% gambar dari sumber satu-kelas
 - [x] `katarak bias-report`: protokol A (asli), B (bersih), C (satu sumber), D (lintas sumber), E (probe sumber)
-- [ ] **Dataset bersih v2**: buang salinan, split per pasien, test set terkunci (`katarak make-splits`)
-- [ ] **Harmonisasi lintas sumber**: crop ROI → resize ke resolusi bersama → re-encode JPEG kualitas sama;
-      ukur dampaknya ke probe AUC (target turun) & protokol C/D (target tetap/naik)
+- [x] **Dataset bersih v2** (`katarak make-splits` → `data/splits/v2.csv`): dedup, split per pasien,
+      stratifikasi kelas × sumber, test set terkunci (`evaluation.report_test`, `--eval-test`)
+- [x] **Harmonisasi lintas sumber**: crop ROI → 224 px → blur σ=1 → JPEG q75 (+ varian tanpa blur)
+- [x] Metrik bias bertingkat: median abs(d) sumber (melengkapi probe AUC yang jenuh)
+- [x] Notebook Colab `notebooks/colab_v2_experiments.ipynb` (5 config ablation + bias-report)
+- [ ] 🔄 **Jalankan notebook v2 pada data asli** → catat hasil di FINDINGS & README
 - [ ] **Data tambahan**: ODIR-5K penuh sebagai data utama satu sumber; sumber lain = test eksternal
 - [ ] Ablation (catat di tabel, protokol C & D sebagai metrik utama):
   - [ ] ukuran gambar, level GLCM, jarak/sudut, agregasi
@@ -87,10 +90,13 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 
 ## 3. Urutan Kerja Berikutnya (konkret)
 
-1. Implementasi `katarak make-splits` (dataset bersih v2) + opsi harmonisasi di preprocessing.
-2. Jalankan ulang audit + bias-report pada data yang sudah diharmonisasi → bandingkan dengan
-   `reports/2026-11-28/`.
-3. Lanjut ablation & perbandingan model dengan protokol C/D sebagai metrik utama.
+1. Buka `notebooks/colab_v2_experiments.ipynb` di Colab → *Run all* → bagikan folder
+   `katarak_results/v2` dari Drive.
+2. Analisis: apakah harmonisasi menurunkan abs(d)/probe (E) dan menaikkan lintas sumber (D)?
+   Pilih preprocessing terbaik.
+3. Perbandingan model + tuning (Optuna) di dalam CV per pasien dengan preprocessing terpilih.
+4. Evaluasi akhir **satu kali** di test set terkunci (`--eval-test`) → bootstrap CI → README.
+5. Fase 3: CNN + Grad-CAM dengan manifest & protokol yang sama.
 
 ## 4. Skill yang Ditunjukkan ke Rekruter
 

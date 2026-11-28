@@ -1,0 +1,36 @@
+# v2 · baseline + harmonisasi lintas sumber.
+# Semua gambar di-crop, diturunkan ke 224 px (≈ resolusi sumber terkecil, 228 px), diblur
+# ringan (σ=1, hapus artefak blok JPEG), lalu di-encode ulang JPEG q=75.
+experiment_name: v2_baseline_harmonized
+seed: 42
+
+data:
+  root: data/raw
+  manifest: data/splits/v2.csv
+  classes: [normal, cataract]
+
+preprocessing:
+  image_size: 128
+  crop_fundus: true
+  harmonize_size: 224
+  harmonize_blur: 1.0
+  jpeg_quality: 75
+  clahe: false
+
+features:
+  distances: [1]
+  angles: [0]
+  levels: 256
+  properties: [contrast, correlation, energy, homogeneity]
+  aggregate: none
+
+model:
+  name: random_forest
+  params: {n_estimators: 100, random_state: 42}
+
+evaluation:
+  cv_folds: 5
+  group_by_patient: true
+  report_test: false
+
+output_dir: artifacts

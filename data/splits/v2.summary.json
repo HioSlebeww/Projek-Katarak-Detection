@@ -1,0 +1,62 @@
+{
+  "n_input": 1001,
+  "n_duplicates_removed": 23,
+  "n_conflicting_label_md5": 0,
+  "n_output": 978,
+  "groups_in_multiple_splits": 0,
+  "counts": {
+    "cataract_series": {
+      "test/cataract": 6,
+      "test/normal": 0,
+      "train/cataract": 25,
+      "train/normal": 0,
+      "valid/cataract": 5,
+      "valid/normal": 0
+    },
+    "eyepacs": {
+      "test/cataract": 0,
+      "test/normal": 48,
+      "train/cataract": 0,
+      "train/normal": 241,
+      "valid/cataract": 0,
+      "valid/normal": 48
+    },
+    "img_series": {
+      "test/cataract": 6,
+      "test/normal": 0,
+      "train/cataract": 32,
+      "train/normal": 0,
+      "valid/cataract": 6,
+      "valid/normal": 0
+    },
+    "lowres_cataract": {
+      "test/cataract": 24,
+      "test/normal": 0,
+      "train/cataract": 121,
+      "train/normal": 0,
+      "valid/cataract": 24,
+      "valid/normal": 0
+    },
+    "odir": {
+      "test/cataract": 33,
+      "test/normal": 23,
+      "train/cataract": 163,
+      "train/normal": 115,
+      "valid/cataract": 33,
+      "valid/normal": 23
+    },
+    "other": {
+      "test/cataract": 0,
+      "test/normal": 0,
+      "train/cataract": 0,
+      "train/normal": 1,
+      "valid/cataract": 0,
+      "valid/normal": 1
+    }
+  },
+  "split_sizes": {
+    "train": 698,
+    "test": 140,
+    "valid": 140
+  }
+}

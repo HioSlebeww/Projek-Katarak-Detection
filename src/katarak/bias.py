@@ -134,8 +134,20 @@ def run_protocols(df: pd.DataFrame, feats: list[str], model_cfg: ModelConfig,
             "class": cls, "sources": top, "n": int(len(sub)),
             "accuracy": float(((score >= 0.5) == y).mean()),
             "roc_auc": float(roc_auc_score(y, score)),
+            "median_abs_d": source_effect_size(sub[feats].to_numpy(float), y),
         })
     return out
+
+
+def source_effect_size(X: np.ndarray, y: np.ndarray) -> float:
+    """Median |Cohen's d| antar fitur untuk perbedaan dua sumber.
+
+    Melengkapi probe AUC yang cepat jenuh di 1,0: d mengukur SEBERAPA BESAR pergeseran fitur
+    akibat sumber relatif terhadap variasi alami antar gambar.
+    """
+    a, b = X[y == 1], X[y == 0]
+    pooled = np.sqrt((a.var(0, ddof=1) + b.var(0, ddof=1)) / 2) + 1e-12
+    return float(np.median(np.abs(a.mean(0) - b.mean(0)) / pooled))
 
 
 def _row(name: str, m: dict) -> str:
@@ -143,8 +155,37 @@ def _row(name: str, m: dict) -> str:
             f"| {m['specificity']:.1%} | {m['f1']:.1%} | {m['roc_auc']:.3f} |")
 
 
+def summary_table(results: dict[str, dict]) -> list[str]:
+    """Satu baris per eksperimen: metrik utama tiap protokol + probe sumber."""
+    def pct(m: dict | None, key: str = "accuracy") -> str:
+        return f"{m[key]:.1%}" if m else "–"
+
+    lines = ["## Ringkasan antar eksperimen", "",
+             "| Eksperimen | A. train→valid | B. bersih | C. satu sumber "
+             "| D. lintas sumber (acc / sens) | E. probe AUC (normal / katarak) ↓ "
+             "| E. median abs(d) sumber ↓ |",
+             "|---|---|---|---|---|---|---|"]
+    for exp, r in results.items():
+        c = next(iter(r["C_single_source"].values()), None)
+        d = next(iter(r["D_cross_source"].values()), None)
+        probe = {p["class"]: p["roc_auc"] for p in r["E_source_probe"]}
+        probe_txt = " / ".join(f"{v:.3f}" for v in probe.values()) or "–"
+        d_txt = " / ".join(f"{p['median_abs_d']:.2f}" for p in r["E_source_probe"]
+                           if "median_abs_d" in p) or "–"
+        lines.append(
+            f"| `{exp}` | {pct(r.get('A_original'))} | {pct(r['B_clean_group_cv'])} | {pct(c)} "
+            f"| {pct(d)} / {pct(d, 'recall_sensitivity')} | {probe_txt} | {d_txt} |")
+    lines += ["", "C/D dihitung pada sumber yang memiliki kedua kelas (ODIR). "
+              "E: makin rendah makin baik (fitur makin sedikit menyimpan sidik jari sumber); "
+              "abs(d) = median effect size pergeseran fitur antar sumber di dalam kelas yang sama.",
+              ""]
+    return lines
+
+
 def render(results: dict[str, dict]) -> str:
     lines = ["# Laporan Evaluasi Terkontrol Bias", ""]
+    if len(results) > 1:
+        lines += summary_table(results)
     for exp, r in results.items():
         lines += [f"## Eksperimen `{exp}`", "",
                   f"- Duplikat dibuang: **{r['n_duplicates_removed']}**",
@@ -153,7 +194,7 @@ def render(results: dict[str, dict]) -> str:
                   "| Protokol | n | Akurasi | Sensitivity | Specificity | F1 | ROC-AUC |",
                   "|---|---|---|---|---|---|---|"]
         if "A_original" in r:
-            lines.append(_row("A. Split asli (train→valid)", r["A_original"]))
+            lines.append(_row("A. train → valid (split dari config)", r["A_original"]))
         lines.append(_row("B. Bersih: dedup + CV per pasien", r["B_clean_group_cv"]))
         for src, m in r["C_single_source"].items():
             lines.append(_row(f"C. Satu sumber saja ({src}), CV per pasien", m))
@@ -161,8 +202,10 @@ def render(results: dict[str, dict]) -> str:
             lines.append(_row(f"D. Latih sumber lain → uji {src}", m))
         lines += ["", "**E. Probe sumber** (menebak sumber gambar di dalam kelas yang sama):", ""]
         for p in r["E_source_probe"]:
+            d_txt = f", median abs(d) {p['median_abs_d']:.2f}" if "median_abs_d" in p else ""
             lines.append(f"- {p['class']}: `{p['sources'][0]}` vs `{p['sources'][1]}` "
-                         f"(n={p['n']}) → akurasi {p['accuracy']:.1%}, AUC {p['roc_auc']:.3f}")
+                         f"(n={p['n']}) → akurasi {p['accuracy']:.1%}, AUC {p['roc_auc']:.3f}"
+                         + d_txt)
         if r.get("A_per_source"):
             lines += ["", "Akurasi per sumber pada valid (protokol A):", "",
                       "| Sumber | Kelas | n | Akurasi |", "|---|---|---|---|"]

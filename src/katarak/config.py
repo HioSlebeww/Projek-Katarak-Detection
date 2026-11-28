@@ -16,6 +16,8 @@ class DataConfig:
     valid_dir: str = "valid"
     test_dir: str | None = None
     classes: list[str] = field(default_factory=lambda: ["normal", "cataract"])
+    # Jika diisi, split dibaca dari manifest CSV (lihat `katarak make-splits`), bukan dari folder.
+    manifest: str | None = None
 
 
 @dataclass
@@ -23,6 +25,10 @@ class PreprocessingConfig:
     image_size: int = 128
     crop_fundus: bool = False
     clahe: bool = False
+    # Harmonisasi lintas sumber: samakan resolusi efektif & kompresi semua gambar.
+    harmonize_size: int | None = None   # resize (INTER_AREA) ke NxN sebelum diproses
+    jpeg_quality: int | None = None     # re-encode JPEG dengan kualitas ini (mis. 75)
+    harmonize_blur: float | None = None  # Gaussian sigma sebelum re-encode (hapus artefak blok)
 
 
 @dataclass
@@ -47,6 +53,7 @@ class ModelConfig:
 class EvaluationConfig:
     cv_folds: int = 5
     group_by_patient: bool = True  # mata kiri/kanan pasien yang sama & salinan file di fold sama
+    report_test: bool = False  # test set dikunci; aktifkan hanya untuk evaluasi akhir
 
 
 @dataclass

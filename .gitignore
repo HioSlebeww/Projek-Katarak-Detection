@@ -11,6 +11,7 @@ venv/
 # Data & artefak (tidak di-commit; lihat README bagian Dataset)
 data/*
 !data/README.md
+!data/splits/
 artifacts/
 models/*
 !models/.gitkeep

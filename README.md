@@ -22,6 +22,7 @@ Dievaluasi dengan beberapa protokol, karena dataset ternyata **terkonfundasi sum
 | B. Dedup + CV per pasien | 95,3% · 0,988 | 98,6% · 0,997 |
 | C. **Satu sumber (ODIR) saja**, CV per pasien | **90,3%** · 0,978 | **99,0%** · 1,000 |
 | D. **Latih sumber lain → uji ODIR** | **83,3%** · sens. 73,8% | **84,4%** · sens. 76,0% |
+| v2: dataset bersih + harmonisasi lintas sumber | *notebook siap, menunggu run* | |
 | CNN transfer learning + Grad-CAM | *Fase 3* | |
 
 > 🔎 **Temuan utama:** kelas bisa ditebak **93,7%** hanya dari metadata file (resolusi/ukuran),
@@ -54,11 +55,19 @@ katarak train -c configs/baseline_glcm_rf.yaml        # reproduksi hasil skripsi
 katarak train -c configs/glcm_rf_improved.yaml        # eksperimen fitur yang lebih kaya
 katarak bias-report artifacts/baseline_glcm_rf artifacts/glcm_rf_improved \
     --metadata artifacts/audit/image_metadata.csv   # evaluasi terkontrol bias (protokol A–E)
+
+# Dataset bersih v2 (dedup, split per pasien, test terkunci) + harmonisasi lintas sumber
+katarak make-splits -c configs/baseline_glcm_rf.yaml -o data/splits/v2.csv   # sudah tersedia di repo
+katarak train -c configs/v2_harmonized.yaml          # test set TIDAK dievaluasi
+katarak train -c configs/v2_harmonized.yaml --eval-test   # hanya untuk evaluasi akhir
 katarak predict -m artifacts/baseline_glcm_rf/model.joblib path/ke/gambar.jpg
 katarak evaluate -m artifacts/baseline_glcm_rf/model.joblib -d data/raw/valid
 ```
 
 ### Menjalankan di Google Colab (dataset di Google Drive)
+
+Eksperimen v2 lengkap: buka [`notebooks/colab_v2_experiments.ipynb`](notebooks/colab_v2_experiments.ipynb)
+di Colab lalu *Run all*. Atau secara manual:
 
 ```python
 from google.colab import drive
@@ -101,9 +110,11 @@ pasien, **satu sumber saja**, **lintas sumber**, dan *probe* (seberapa mudah fit
 ## Struktur Proyek
 
 ```
-configs/            konfigurasi eksperimen (YAML)
+configs/            konfigurasi eksperimen (YAML); v2_* = dataset bersih + harmonisasi
+data/splits/        manifest split v2 (path relatif, tanpa gambar)
+notebooks/          notebook Colab untuk menjalankan eksperimen
 src/katarak/        package: data, preprocessing, features, models, train, inference,
-                    audit, sources, bias, cli
+                    audit, sources, bias, splits, cli
 tests/              unit & integration test (dataset sintetis, tanpa data asli)
 docs/FINDINGS.md    analisis bias dataset & evaluasi terkontrol
 docs/ROADMAP.md     rencana pengembangan

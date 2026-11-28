@@ -77,7 +77,10 @@ def train(cfg: Config, n_jobs: int = -1, use_cache: bool = True) -> dict:
 
     # 1. Data + fitur
     frames: dict[str, pd.DataFrame] = {}
-    for split in available_splits(cfg.data):
+    splits = available_splits(cfg.data, include_test=cfg.evaluation.report_test)
+    if cfg.data.manifest and not cfg.evaluation.report_test:
+        logger.info("Test set dikunci (evaluation.report_test=false), tidak dievaluasi.")
+    for split in splits:
         df = load_split(cfg.data, split)
         logger.info("[%s] %d gambar, distribusi: %s", split, len(df),
                     df["class_name"].value_counts().to_dict())

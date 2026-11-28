@@ -15,6 +15,20 @@ data/raw/
 
 Opsional: tambahkan `data/raw/test/{normal,cataract}` lalu isi `data.test_dir: test` di config.
 
+## Split v2 (`data/splits/v2.csv`)
+
+Manifest dataset bersih yang **di-commit** agar split bisa direproduksi persis. Berisi path relatif
+terhadap `data.root` (folder gambar di atas tetap tidak di-commit). Isinya: 978 gambar (23 salinan
+dibuang), split per pasien train/valid/test = 698/140/140, distratifikasi kelas × sumber.
+Dibuat dengan:
+
+```bash
+katarak make-splits -c configs/baseline_glcm_rf.yaml -o data/splits/v2.csv
+# atau tanpa membaca gambar, dari hasil audit:
+katarak make-splits -c configs/baseline_glcm_rf.yaml -o data/splits/v2.csv \
+    --from-metadata artifacts/audit/image_metadata.csv
+```
+
 Komposisi yang dipakai pada skripsi:
 
 | Split | Normal | Cataract | Total |

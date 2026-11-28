@@ -61,10 +61,13 @@ Artinya:
 
 **E. Probe sumber**, yaitu menebak *sumber* gambar dari fitur GLCM di dalam kelas yang sama:
 
-| Kelas | Sumber yang dibandingkan | Baseline AUC | Improved AUC |
-|---|---|---|---|
-| Normal | EyePACS vs ODIR | 0,933 | 0,943 |
-| Katarak | resolusi rendah vs ODIR | 0,997 | 0,999 |
+| Kelas | Sumber yang dibandingkan | Baseline AUC | Improved AUC | Baseline median abs(d) | Improved median abs(d) |
+|---|---|---|---|---|---|
+| Normal | EyePACS vs ODIR | 0,933 | 0,943 | 1,14 | 0,82 |
+| Katarak | resolusi rendah vs ODIR | 0,997 | 0,999 | 1,43 | 1,02 |
+
+*abs(d) = median effect size (Cohen's d) pergeseran fitur akibat sumber. d ≥ 0,8 tergolong "besar".
+Metrik ini melengkapi probe AUC yang cepat jenuh mendekati 1.*
 
 ### Interpretasi
 
@@ -91,6 +94,23 @@ Artinya:
 | 4 | Tambah data **ODIR-5K penuh** (kedua kelas, satu sumber) sebagai data utama; sumber lain jadi test eksternal | Dataset yang tidak terkonfundasi |
 | 5 | Terapkan protokol C/D pada **4 kelas AMDNet23** (Normal, Diabetes, AMD, Cataract) | Menguji apakah konfundasi sumber juga memengaruhi kelas lain di dataset publik ini |
 | 6 | Fase 3 (CNN): evaluasi dengan protokol yang sama + **Grad-CAM** | Bukti visual model melihat lensa/kekeruhan, bukan tepi/latar |
+
+## 5. Tindak lanjut: dataset v2 + harmonisasi (siap dijalankan)
+
+| Komponen | Status |
+|---|---|
+| `data/splits/v2.csv`: 978 gambar (dedup), split per pasien 698/140/140, stratifikasi kelas × sumber, **0 pasien bocor**, test dikunci | ✅ dibuat dari audit |
+| Harmonisasi: crop ROI → 224 px (≈ sumber terkecil) → blur σ=1 → JPEG q75 | ✅ diimplementasi |
+| Ablation: `v2_baseline`, `v2_baseline_harmonized`, `v2_improved`, `v2_harmonized`, `v2_harmonized_noblur` | ⏳ jalankan `notebooks/colab_v2_experiments.ipynb` |
+
+**Pelajaran dari uji terkontrol (sintetis):** resize + re-encode JPEG saja **tidak** menghapus
+artefak blok dari JPEG berkualitas rendah. Blur ringan sebelum re-encode memangkas pergeseran fitur
+akibat sumber sekitar 50% (median abs(d) 0,52 → 0,26), dan pemisahan kelas tetap terjaga. Karena
+sinyal katarak sendiri adalah keburaman, efek blur pada data asli harus dicek lewat protokol C
+(varian `v2_harmonized_noblur` sebagai pembanding).
+
+**Kriteria keberhasilan harmonisasi:** abs(d) dan probe AUC (E) turun, akurasi satu sumber (C)
+tetap tinggi, dan akurasi/sensitivity lintas sumber (D) naik dari 84% / 76%.
 
 ## Catatan untuk pengguna AMDNet23 lainnya
 
