@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data & artefak (tidak di-commit; lihat README bagian Dataset)
+data/*
+!data/README.md
+artifacts/
+models/*
+!models/.gitkeep
+mlruns/
+
+# Lain-lain
+.DS_Store
+.env
