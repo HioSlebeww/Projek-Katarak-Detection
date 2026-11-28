@@ -8,6 +8,7 @@ from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import (
     ExtraTreesClassifier,
     GradientBoostingClassifier,
+    HistGradientBoostingClassifier,
     RandomForestClassifier,
 )
 from sklearn.linear_model import LogisticRegression
@@ -22,6 +23,7 @@ MODEL_REGISTRY: dict[str, Any] = {
     "random_forest": RandomForestClassifier,
     "extra_trees": ExtraTreesClassifier,
     "gradient_boosting": GradientBoostingClassifier,
+    "hist_gradient_boosting": HistGradientBoostingClassifier,
     "logistic_regression": LogisticRegression,
     "svm": SVC,
     "knn": KNeighborsClassifier,

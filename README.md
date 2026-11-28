@@ -13,24 +13,28 @@ Klasifikasi **normal vs katarak** dari citra fundus retina
 
 ## Hasil
 
-Dievaluasi dengan beberapa protokol, karena dataset ternyata **terkonfundasi sumber**
-(detail: [docs/FINDINGS.md](docs/FINDINGS.md)).
+Dataset ternyata **terkonfundasi sumber**, jadi setiap model dievaluasi dengan beberapa protokol
+(detail: [docs/FINDINGS.md](docs/FINDINGS.md)). Protokol **D** (latih di sumber lain, uji di
+sumber yang tidak pernah dilihat) adalah ujian paling jujur untuk generalisasi.
 
-| Protokol | GLCM + RF baseline (4 fitur) | GLCM+ + RF (42 fitur) |
-|---|---|---|
-| A. Split asli train → valid *(angka skripsi)* | 94,5% acc · AUC 0,978 | 98,0% acc · AUC 0,987 |
-| B. Dedup + CV per pasien | 95,3% · 0,988 | 98,6% · 0,997 |
-| C. **Satu sumber (ODIR) saja**, CV per pasien | **90,3%** · 0,978 | **99,0%** · 1,000 |
-| D. **Latih sumber lain → uji ODIR** | **83,3%** · sens. 73,8% | **84,4%** · sens. 76,0% |
-| v2: dataset bersih + harmonisasi lintas sumber | *notebook siap, menunggu run* | |
-| CNN transfer learning + Grad-CAM | *Fase 3* | |
+| Tahap | Akurasi split asli (A) | CV bersih per pasien (B) | Satu sumber (C) | **Lintas sumber (D): acc / sensitivity** |
+|---|---|---|---|---|
+| Skripsi: GLCM 4 fitur + RF | 94,5% | 95,3% | 90,3% | 83,3% / **73,8%** |
+| GLCM 42 fitur + RF | 98,0% | 98,6% | 99,0% | 84,4% / **76,0%** |
+| **v2: split per pasien + harmonisasi lintas sumber** (42 fitur + RF) | 98,6% | 98,4% | 98,5% | **98,5% / 97,4%** |
+| v2 final: RF ter-tuning (nested CV) | – | 98,6% bal. acc [97,6–99,3] | – | 99,0% bal. acc / 98,0% |
+| **Test set terkunci** (evaluasi akhir, satu kali) | *menunggu run* `notebooks/colab_v2_final_test.ipynb` | | | |
+| CNN transfer learning + Grad-CAM | *Fase 3* | | | |
 
-> 🔎 **Temuan utama:** kelas bisa ditebak **93,7%** hanya dari metadata file (resolusi/ukuran),
-> karena AMDNet23 menyusun tiap kelas dari kombinasi dataset sumber yang berbeda (~60% gambar
-> berasal dari sumber yang hanya menyumbang satu kelas). Ditambah 23 salinan file
-> dan 37 pasien yang bocor antar split. Model memang menangkap sinyal katarak yang nyata
-> (protokol C), tetapi pada sumber baru **1 dari 4 katarak terlewat** (protokol D).
-> Langkah mitigasi ada di [ROADMAP](docs/ROADMAP.md).
+> 🔎 **Cerita proyek dalam 3 langkah:**
+> 1. **Audit:** kelas bisa ditebak **93,7%** hanya dari metadata file. AMDNet23 menyusun tiap kelas
+>    dari dataset sumber berbeda. Ditemukan pula 23 salinan dan 37 pasien bocor antar split.
+>    Pada sumber baru, **1 dari 4 katarak terlewat**.
+> 2. **Mitigasi:** split ulang per pasien + **harmonisasi** (crop → 224 px → JPEG q75) membuat
+>    semua sumber "terlihat" sama. Sensitivity lintas sumber naik **74–76% → 97%**.
+> 3. **Pemilihan model yang jujur:** 6 model dibandingkan dengan nested CV per pasien + CI
+>    bootstrap. Selisihnya hanya ±1 poin, jadi **preprocessing jauh lebih menentukan daripada
+>    pilihan algoritma**. Test set tetap terkunci sampai evaluasi akhir.
 
 ## Pipeline
 
@@ -58,8 +62,9 @@ katarak bias-report artifacts/baseline_glcm_rf artifacts/glcm_rf_improved \
 
 # Dataset bersih v2 (dedup, split per pasien, test terkunci) + harmonisasi lintas sumber
 katarak make-splits -c configs/baseline_glcm_rf.yaml -o data/splits/v2.csv   # sudah tersedia di repo
-katarak train -c configs/v2_harmonized.yaml          # test set TIDAK dievaluasi
-katarak train -c configs/v2_harmonized.yaml --eval-test   # hanya untuk evaluasi akhir
+katarak train -c configs/v2_harmonized_noblur.yaml   # test set TIDAK dievaluasi
+katarak compare artifacts/v2_harmonized_noblur       # 6 model, nested CV per pasien + CI bootstrap
+katarak train -c configs/v2_final.yaml --eval-test   # evaluasi akhir test set, SATU KALI
 katarak predict -m artifacts/baseline_glcm_rf/model.joblib path/ke/gambar.jpg
 katarak evaluate -m artifacts/baseline_glcm_rf/model.joblib -d data/raw/valid
 ```
@@ -67,7 +72,9 @@ katarak evaluate -m artifacts/baseline_glcm_rf/model.joblib -d data/raw/valid
 ### Menjalankan di Google Colab (dataset di Google Drive)
 
 Eksperimen v2 lengkap: buka [`notebooks/colab_v2_experiments.ipynb`](notebooks/colab_v2_experiments.ipynb)
-di Colab lalu *Run all*. Atau secara manual:
+di Colab lalu *Run all*. Evaluasi akhir test set:
+[`notebooks/colab_v2_final_test.ipynb`](notebooks/colab_v2_final_test.ipynb). Notebook skripsi asli:
+[`notebooks/skripsi_original_glcm_rf.ipynb`](notebooks/skripsi_original_glcm_rf.ipynb). Atau secara manual:
 
 ```python
 from google.colab import drive
@@ -86,7 +93,7 @@ Setiap `katarak train` menghasilkan `artifacts/<experiment_name>/`:
 | File | Isi |
 |---|---|
 | `model.joblib` | Pipeline + nama fitur + config + versi library |
-| `metrics.json` | Metrik train/valid/test + **5-fold CV** (mean ± std) |
+| `metrics.json` | Metrik train/valid/test + **5-fold CV** (mean ± std) + CI 95% bootstrap per pasien + akurasi per sumber |
 | `confusion_matrix_valid.png` | Confusion matrix |
 | `predictions_valid.csv` | Prediksi & probabilitas per gambar (untuk analisis error) |
 | `feature_importance.csv` | Kepentingan tiap fitur GLCM |
@@ -112,9 +119,9 @@ pasien, **satu sumber saja**, **lintas sumber**, dan *probe* (seberapa mudah fit
 ```
 configs/            konfigurasi eksperimen (YAML); v2_* = dataset bersih + harmonisasi
 data/splits/        manifest split v2 (path relatif, tanpa gambar)
-notebooks/          notebook Colab untuk menjalankan eksperimen
+notebooks/          notebook skripsi asli + notebook Colab eksperimen v2 & evaluasi akhir
 src/katarak/        package: data, preprocessing, features, models, train, inference,
-                    audit, sources, bias, splits, cli
+                    audit, sources, bias, splits, compare, cli
 tests/              unit & integration test (dataset sintetis, tanpa data asli)
 docs/FINDINGS.md    analisis bias dataset & evaluasi terkontrol
 docs/ROADMAP.md     rencana pengembangan
@@ -139,4 +146,5 @@ perbandingan model klasik → CNN transfer learning + Grad-CAM → demo web & mo
 
 ## Lisensi
 
-MIT. Dataset mengikuti lisensi dari sumber aslinya.
+Kode: MIT © HioSlebeww. Dataset **tidak** didistribusikan di repo ini dan mengikuti lisensi
+sumber aslinya (AMDNet23, Mendeley Data; lisensi belum terverifikasi, lihat [data/README.md](data/README.md)).

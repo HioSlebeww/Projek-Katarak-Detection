@@ -1,0 +1,38 @@
+# v2 · MODEL FINAL — dipilih berdasarkan reports/2026-11-28/v2/ (test set belum disentuh).
+#   Preprocessing : crop ROI -> 224 px -> JPEG q75 (tanpa blur: setara/lebih baik dari blur
+#                   di protokol B/C/D, dan pipeline lebih sederhana)
+#   Model         : Random Forest (model skripsi). Tidak ada penantang yang unggul > 1 poin
+#                   (nested CV per pasien + uji lintas sumber); hyperparameter dari inner CV.
+# Evaluasi akhir SATU KALI:  katarak train -c configs/v2_final.yaml --eval-test
+experiment_name: v2_final
+seed: 42
+
+data:
+  root: data/raw
+  manifest: data/splits/v2.csv
+  classes: [normal, cataract]
+
+preprocessing:
+  image_size: 224
+  crop_fundus: true
+  harmonize_size: 224
+  jpeg_quality: 75
+  clahe: true
+
+features:
+  distances: [1, 2, 3]
+  angles: [0, 45, 90, 135]
+  levels: 64
+  properties: [contrast, dissimilarity, homogeneity, energy, correlation, ASM, entropy]
+  aggregate: mean_range
+
+model:
+  name: random_forest
+  params: {n_estimators: 300, max_features: 0.5, min_samples_leaf: 5, n_jobs: -1, random_state: 42}
+
+evaluation:
+  cv_folds: 5
+  group_by_patient: true
+  report_test: false   # dibuka lewat --eval-test, hanya untuk evaluasi akhir
+
+output_dir: artifacts

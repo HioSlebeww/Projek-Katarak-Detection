@@ -62,3 +62,40 @@ def plot_confusion_matrix(
     fig.tight_layout()
     fig.savefig(path, dpi=120)
     plt.close(fig)
+
+
+def bootstrap_ci(y: np.ndarray, score: np.ndarray, groups: np.ndarray, n_boot: int = 1000,
+                 seed: int = 0) -> dict:
+    """CI 95% per pasien (resample pasien, bukan gambar) untuk metrik utama."""
+    rng = np.random.default_rng(seed)
+    y, score, groups = np.asarray(y), np.asarray(score), np.asarray(groups)
+    uniq, inv = np.unique(groups, return_inverse=True)
+    members = [np.flatnonzero(inv == i) for i in range(len(uniq))]
+    keys = ("accuracy", "balanced_accuracy", "recall_sensitivity", "specificity", "roc_auc")
+    vals: dict[str, list[float]] = {k: [] for k in keys}
+    for _ in range(n_boot):
+        idx = np.concatenate([members[i] for i in rng.integers(0, len(uniq), len(uniq))])
+        yb, sb = y[idx], score[idx]
+        if len(np.unique(yb)) < 2:
+            continue
+        pred = (sb >= 0.5).astype(int)
+        tp = ((pred == 1) & (yb == 1)).sum()
+        tn = ((pred == 0) & (yb == 0)).sum()
+        sens, spec = tp / (yb == 1).sum(), tn / (yb == 0).sum()
+        vals["accuracy"].append((pred == yb).mean())
+        vals["balanced_accuracy"].append((sens + spec) / 2)
+        vals["recall_sensitivity"].append(sens)
+        vals["specificity"].append(spec)
+        vals["roc_auc"].append(roc_auc_score(yb, sb))
+    return {k: [float(np.percentile(v, 2.5)), float(np.percentile(v, 97.5))]
+            for k, v in vals.items() if v}
+
+
+def format_ci(m: dict) -> str:
+    ci = m.get("ci95")
+    if not ci:
+        return ""
+    names = {"accuracy": "akurasi", "recall_sensitivity": "sensitivity",
+             "specificity": "specificity", "roc_auc": "ROC-AUC"}
+    return "  CI 95% (bootstrap per pasien): " + "  ".join(
+        f"{names[k]}=[{ci[k][0]:.3f}, {ci[k][1]:.3f}]" for k in names if k in ci)

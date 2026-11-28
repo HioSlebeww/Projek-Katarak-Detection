@@ -30,7 +30,9 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 - [x] README dengan hasil baseline, quickstart lokal & Colab, disclaimer medis
 - [x] `data/README.md` (struktur dataset)
 - [x] Sumber dataset: **AMDNet23** (Mendeley) + pemetaan ke sumber aslinya di `data/README.md`
-- [ ] Konfirmasi: apakah kelas **Normal** juga diambil dari AMDNet23? (komposisinya cocok dengan Tabel 1 paper)
+- [x] Kelas **Normal** & **Cataract** keduanya dari AMDNet23 (dikonfirmasi)
+- [x] Notebook skripsi asli di `notebooks/` (output foto fundus dihapus karena lisensi dataset belum jelas)
+- [ ] Verifikasi lisensi dataset di halaman Mendeley (sampai saat itu gambar tidak didistribusikan)
 - [ ] (Opsional) simpan notebook skripsi di `notebooks/01_baseline_glcm_rf.ipynb`
 
 ### ✅ Fase 1 — Refactor Notebook → Package Python
@@ -54,14 +56,19 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 - [x] **Harmonisasi lintas sumber**: crop ROI → 224 px → blur σ=1 → JPEG q75 (+ varian tanpa blur)
 - [x] Metrik bias bertingkat: median abs(d) sumber (melengkapi probe AUC yang jenuh)
 - [x] Notebook Colab `notebooks/colab_v2_experiments.ipynb` (5 config ablation + bias-report)
-- [ ] 🔄 **Jalankan notebook v2 pada data asli** → catat hasil di FINDINGS & README
+- [x] **Run v2 pada data asli** → harmonisasi menaikkan sensitivity lintas sumber 69–81% → 97%;
+      blur tidak diperlukan (FINDINGS §5.1)
+- [x] `katarak compare`: 6 model, **nested CV per pasien**, CI 95% bootstrap per pasien, uji lintas
+      sumber → semua dalam ±1 poin; RF dipertahankan + di-tuning → `configs/v2_final.yaml`
+- [x] Bootstrap CI + akurasi per sumber otomatis di `metrics.json` (valid/test)
+- [ ] 🔄 **Evaluasi akhir test set terkunci**: `notebooks/colab_v2_final_test.ipynb`
 - [ ] **Data tambahan**: ODIR-5K penuh sebagai data utama satu sumber; sumber lain = test eksternal
 - [ ] Ablation (catat di tabel, protokol C & D sebagai metrik utama):
   - [ ] ukuran gambar, level GLCM, jarak/sudut, agregasi
   - [ ] fitur tambahan: LBP, statistik orde pertama, ukuran ketajaman (variance of Laplacian)
-- [ ] Perbandingan model: RF, Extra Trees, SVM, Logistic Regression, XGBoost/LightGBM
-- [ ] Hyperparameter tuning (Optuna) **di dalam CV per pasien**
-- [ ] Statistik: bootstrap CI untuk metrik, uji McNemar antar model
+- [x] Perbandingan model: RF, Extra Trees, SVM, Logistic Regression, kNN, HistGradientBoosting
+- [x] Hyperparameter tuning (grid search) **di dalam CV per pasien** (nested)
+- [x] Statistik: bootstrap CI per pasien · [ ] uji McNemar antar model (opsional)
 - [ ] Interpretabilitas: SHAP; galeri gambar yang salah prediksi per sumber
 - [ ] Tracking eksperimen: MLflow (atau tabel `results.csv` otomatis)
 
@@ -90,13 +97,12 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 
 ## 3. Urutan Kerja Berikutnya (konkret)
 
-1. Buka `notebooks/colab_v2_experiments.ipynb` di Colab → *Run all* → bagikan folder
-   `katarak_results/v2` dari Drive.
-2. Analisis: apakah harmonisasi menurunkan abs(d)/probe (E) dan menaikkan lintas sumber (D)?
-   Pilih preprocessing terbaik.
-3. Perbandingan model + tuning (Optuna) di dalam CV per pasien dengan preprocessing terpilih.
-4. Evaluasi akhir **satu kali** di test set terkunci (`--eval-test`) → bootstrap CI → README.
-5. Fase 3: CNN + Grad-CAM dengan manifest & protokol yang sama.
+1. Jalankan `notebooks/colab_v2_final_test.ipynb` (*Run all*) → bagikan `katarak_results/v2_final`.
+   Ini **satu-satunya** kali test set dibuka. Hasilnya masuk README + model card apa adanya.
+2. Interpretabilitas fitur (SHAP/permutation importance) + galeri salah prediksi per sumber.
+3. Fase 3: CNN (EfficientNet/MobileNet) + Grad-CAM dengan manifest v2, harmonisasi, dan protokol
+   yang sama. Pertanyaan riset: apakah CNN lebih rawan shortcut sumber daripada GLCM?
+4. Fase 4–5: demo Gradio di Hugging Face Spaces + model card.
 
 ## 4. Skill yang Ditunjukkan ke Rekruter
 
@@ -115,6 +121,9 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 > config-driven ML package (Python, scikit-learn, OpenCV, CI). Built a dataset audit tool that
 > revealed source confounding (class predictable at 93.7% from file metadata alone), duplicate
 > leakage and patient leakage; showed the reported 94.5% accuracy dropped to 83% (sensitivity 74%)
-> under cross-source evaluation, then compared GLCM-based classical models
+> under cross-source evaluation. Fixed it with patient-level re-splitting and cross-source image
+> harmonization, raising cross-source sensitivity to 97%; selected models via nested patient-grouped
+> CV with bootstrap CIs (6 models within ±1 pt → preprocessing mattered more than the algorithm),
+> then compared GLCM-based classical models
 > with CNN transfer learning (PyTorch) using locked test-set evaluation, bootstrap CIs and
 > Grad-CAM; served the best model via FastAPI/Gradio on Hugging Face Spaces.

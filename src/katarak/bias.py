@@ -35,7 +35,9 @@ META_COLS = {"split", "path", "label", "class_name"}
 
 def load_experiment(exp_dir: str | Path) -> tuple[pd.DataFrame, list[str], ModelConfig, str]:
     exp_dir = Path(exp_dir)
-    frames = [pd.read_csv(f) for f in sorted(exp_dir.glob("features_*.csv"))]
+    # test set terkunci: features_test.csv (jika ada dari evaluasi akhir) tidak pernah dimuat
+    frames = [pd.read_csv(f) for f in sorted(exp_dir.glob("features_*.csv"))
+              if f.stem != "features_test"]
     if not frames:
         raise FileNotFoundError(f"Tidak ada features_*.csv di {exp_dir}")
     df = pd.concat(frames, ignore_index=True)

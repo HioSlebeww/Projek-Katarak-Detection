@@ -13,6 +13,10 @@
 - ⚠️ **Ada kebocoran data.** Ada 23 file salinan manual (`Copy of …`, `… (1)`) dan **37 pasien** yang mata kiri/kanannya terpisah di train dan valid.
 - 📉 **Generalisasi ke sumber baru lebih rendah.** Saat diuji pada sumber yang tidak dilihat saat training,
   akurasi turun ke **83–84%** dan **sensitivity ke 74–76%**: sekitar 1 dari 4 katarak terlewat.
+- ✅ **Mitigasi berhasil (v2).** Dengan split per pasien dan **harmonisasi lintas sumber**
+  (crop → 224 px → JPEG q75), sensitivity lintas sumber naik **69–81% → 97%**. Akurasi lintas
+  sumber kini setara akurasi dalam satu sumber. Perbandingan 6 model dengan nested CV menunjukkan
+  pilihan model hanya berpengaruh ±1 poin; **preprocessing yang menentukan** (lihat §5).
 - 💡 **Tetap ada sinyal katarak yang nyata.** Dalam satu sumber saja (ODIR, kedua kelas tersedia), fitur GLCM yang
   diperkaya mencapai akurasi **99,0%**, karena katarak membuat foto fundus buram/berkabut, dan itu memang terukur oleh fitur tekstur.
 
@@ -89,28 +93,77 @@ Metrik ini melengkapi probe AUC yang cepat jenuh mendekati 1.*
 | # | Aksi | Tujuan |
 |---|---|---|
 | 1 | Jadikan **protokol C dan D** sebagai metrik resmi, di samping A | Klaim performa yang bisa dipertanggungjawabkan |
-| 2 | Split ulang: buang salinan, **split per pasien**, test set terkunci | Hilangkan kebocoran |
-| 3 | **Harmonisasi**: crop ROI, resize ke resolusi bersama, re-encode JPEG kualitas sama | Hapus sidik jari sumber; targetkan **probe AUC turun** sambil C tetap tinggi |
+| 2 | ✅ Split ulang: buang salinan, **split per pasien**, test set terkunci | Hilangkan kebocoran |
+| 3 | ✅ **Harmonisasi**: crop ROI, resize ke resolusi bersama, re-encode JPEG kualitas sama | D naik ke 98,5% (§5) |
 | 4 | Tambah data **ODIR-5K penuh** (kedua kelas, satu sumber) sebagai data utama; sumber lain jadi test eksternal | Dataset yang tidak terkonfundasi |
 | 5 | Terapkan protokol C/D pada **4 kelas AMDNet23** (Normal, Diabetes, AMD, Cataract) | Menguji apakah konfundasi sumber juga memengaruhi kelas lain di dataset publik ini |
 | 6 | Fase 3 (CNN): evaluasi dengan protokol yang sama + **Grad-CAM** | Bukti visual model melihat lensa/kekeruhan, bukan tepi/latar |
 
-## 5. Tindak lanjut: dataset v2 + harmonisasi (siap dijalankan)
+## 5. Mitigasi: dataset bersih v2 + harmonisasi lintas sumber ✅
 
-| Komponen | Status |
-|---|---|
-| `data/splits/v2.csv`: 978 gambar (dedup), split per pasien 698/140/140, stratifikasi kelas × sumber, **0 pasien bocor**, test dikunci | ✅ dibuat dari audit |
-| Harmonisasi: crop ROI → 224 px (≈ sumber terkecil) → blur σ=1 → JPEG q75 | ✅ diimplementasi |
-| Ablation: `v2_baseline`, `v2_baseline_harmonized`, `v2_improved`, `v2_harmonized`, `v2_harmonized_noblur` | ⏳ jalankan `notebooks/colab_v2_experiments.ipynb` |
+*Run Colab 28 Nov 2026 · laporan: [`reports/2026-11-28/v2/`](../reports/2026-11-28/v2/)*
 
-**Pelajaran dari uji terkontrol (sintetis):** resize + re-encode JPEG saja **tidak** menghapus
-artefak blok dari JPEG berkualitas rendah. Blur ringan sebelum re-encode memangkas pergeseran fitur
-akibat sumber sekitar 50% (median abs(d) 0,52 → 0,26), dan pemisahan kelas tetap terjaga. Karena
-sinyal katarak sendiri adalah keburaman, efek blur pada data asli harus dicek lewat protokol C
-(varian `v2_harmonized_noblur` sebagai pembanding).
+**Dataset v2** (`data/splits/v2.csv`): 978 gambar (23 salinan dibuang), split per pasien
+train/valid/test = 698/140/140, stratifikasi kelas × sumber, **0 pasien bocor**, test set dikunci.
+Semua angka di bawah memakai train+valid saja (n = 838).
 
-**Kriteria keberhasilan harmonisasi:** abs(d) dan probe AUC (E) turun, akurasi satu sumber (C)
-tetap tinggi, dan akurasi/sensitivity lintas sumber (D) naik dari 84% / 76%.
+**Harmonisasi**: crop ROI → resize ke 224 px (≈ resolusi sumber terkecil) → (opsional blur σ=1)
+→ re-encode JPEG q75. Tujuannya membuat semua sumber "terlihat" sama di level piksel/kompresi.
+
+### 5.1 Ablation harmonisasi (Random Forest)
+
+| Config | Fitur | Harmonisasi | B. bersih | C. ODIR saja | **D. sumber lain → ODIR** (acc / sens) | E. probe AUC (normal / katarak) | E. median abs(d) |
+|---|---|---|---|---|---|---|---|
+| `v2_baseline` | 4 | – | 94,6% | 90,7% | 80,2% / **68,9%** | 0,919 / 0,993 | 1,14 / 1,47 |
+| `v2_baseline_harmonized` | 4 | ✅ + blur | 97,4% | 96,4% | 97,0% / **95,9%** | 0,903 / 0,965 | 0,85 / 0,79 |
+| `v2_improved` | 42 | – | 98,2% | 99,1% | 87,1% / **80,6%** | 0,937 / 0,999 | 0,82 / 1,07 |
+| `v2_harmonized` | 42 | ✅ + blur | 98,0% | 97,9% | 98,5% / **97,4%** | 0,854 / 0,928 | 0,81 / 0,55 |
+| `v2_harmonized_noblur` | 42 | ✅ | 98,4% | 98,5% | 98,5% / **97,4%** | 0,909 / 0,980 | 0,84 / 0,40 |
+
+**Interpretasi**
+
+1. **Harmonisasi menutup celah generalisasi.** Sensitivity lintas sumber naik dari 69% → 96%
+   (4 fitur) dan 81% → 97% (42 fitur). Katarak yang terlewat di sumber baru turun dari
+   **±1 dari 3** menjadi **±1 dari 40**. Akurasi lintas sumber (D) kini setara dengan akurasi
+   dalam satu sumber (C). Itulah tanda model tidak lagi bergantung pada sidik jari sumber.
+2. **Harmonisasi juga membantu di dalam satu sumber.** Untuk fitur skripsi, C naik 90,7% → 96,4%.
+   Ini konsisten dengan temuan bahwa ODIR sendiri heterogen: resolusi saja memberi AUC 0,73 di
+   dalam ODIR.
+3. **Sumber masih bisa ditebak (probe AUC 0,85–0,98), tetapi tidak lagi dipakai.** Harmonisasi
+   tidak menghapus semua jejak sumber. Namun keputusan kelas tidak lagi bergantung padanya:
+   *debiasing* yang berhasil tidak harus membuat sumber tak terdeteksi, yang penting
+   **klasifikasinya invarian terhadap sumber** (yang diukur oleh D).
+4. **Blur tidak diperlukan pada data asli.** Blur memang menurunkan probe AUC, tetapi tidak
+   memperbaiki D dan sedikit menurunkan C (97,9% vs 98,5%). Uji sintetis sebelumnya
+   menyarankan blur, sedangkan data asli tidak. **Pelajarannya: uji sintetis berguna untuk
+   sanity check, tetapi keputusan diambil dari ablation pada data asli.** Pipeline final memakai
+   varian **tanpa blur** (lebih sederhana, setara/lebih baik).
+
+### 5.2 Perbandingan model + tuning (`katarak compare`)
+
+6 model × grid hyperparameter, **nested CV per pasien**: inner CV memilih hyperparameter, outer CV
+mengestimasi performa. Uji lintas sumber D di-tuning ulang tanpa ODIR. CI 95% = bootstrap per
+pasien. Fitur: `v2_harmonized_noblur`.
+
+| Model | B. bal. acc [CI 95%] | D. → ODIR bal. acc [CI 95%] | D. sensitivity |
+|---|---|---|---|
+| SVM (RBF) | 99,2% [98,4–99,7] | 98,9% [97,6–99,8] | 98,5% |
+| **Random Forest** ⭐ (model skripsi) | 98,6% [97,6–99,3] | 99,0% [97,6–100] | 98,0% |
+| HistGradientBoosting | 98,9% [98,0–99,6] | 98,5% [97,3–99,5] | 96,9% |
+| Extra Trees | 98,4% [97,5–99,2] | 98,7% [97,3–99,8] | 97,4% |
+| kNN | 98,4% [97,4–99,2] | 98,5% [96,8–99,7] | 96,9% |
+| Logistic Regression | 98,9% [98,2–99,6] | 97,4% [95,8–99,0] | 94,9% |
+
+**Keputusan:** semua model berada dalam ±1 poin dengan CI yang tumpang-tindih, jadi
+**pilihan model jauh kurang penting dibanding preprocessing** (harmonisasi: +17 poin sensitivity D).
+Random Forest dipertahankan (aturan: ganti model hanya jika penantang unggul > 1 poin) dengan
+hyperparameter hasil tuning `max_features=0.5, min_samples_leaf=5` →
+[`configs/v2_final.yaml`](../configs/v2_final.yaml). Evaluasi akhir dilakukan **satu kali** di
+test set terkunci: [`notebooks/colab_v2_final_test.ipynb`](../notebooks/colab_v2_final_test.ipynb).
+
+**Keterbatasan:** D hanya mencakup satu sumber campuran (ODIR, n = 334) dan ikut dipakai untuk
+memilih preprocessing/model, sehingga sedikit optimistis. Estimasi jujur = test set terkunci;
+validasi eksternal (dataset lain) tetap diperlukan.
 
 ## Catatan untuk pengguna AMDNet23 lainnya
 
@@ -126,4 +179,12 @@ katarak train -c configs/baseline_glcm_rf.yaml
 katarak train -c configs/glcm_rf_improved.yaml
 katarak bias-report artifacts/baseline_glcm_rf artifacts/glcm_rf_improved \
     --metadata artifacts/audit/image_metadata.csv
+
+# v2 (atau jalankan notebooks/colab_v2_experiments.ipynb)
+for c in v2_baseline v2_baseline_harmonized v2_improved v2_harmonized v2_harmonized_noblur; do
+    katarak train -c configs/$c.yaml
+done
+katarak bias-report artifacts/v2_* --output-dir artifacts/bias_v2
+katarak compare artifacts/v2_harmonized_noblur        # nested CV 6 model, ±5 menit di CPU
+katarak train -c configs/v2_final.yaml --eval-test     # evaluasi akhir, SATU KALI
 ```

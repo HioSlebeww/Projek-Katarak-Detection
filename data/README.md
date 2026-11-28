@@ -42,9 +42,13 @@ Komposisi yang dipakai pada skripsi:
 - **Link / DOI:** https://data.mendeley.com/datasets/yj35kjgrv3/1 · `10.17632/yj35kjgrv3.1`
 - **Paper:** Ali dkk., *AMDNet23* — [arXiv:2308.15822](https://arxiv.org/abs/2308.15822),
   *Intelligent Systems with Applications* (2024)
-- **Lisensi:** ikuti lisensi yang tertera di halaman Mendeley (cantumkan sitasi di atas).
+- **Lisensi:** belum terverifikasi. Karena itu gambar **tidak** di-commit ke repo ini (termasuk
+  output gambar di notebook skripsi). Yang disimpan hanya path relatif, hash, dan fitur/metrik
+  agregat. Cek lisensi di halaman Mendeley sebelum mendistribusikan gambar, dan cantumkan sitasi
+  di atas.
 - AMDNet23 sendiri adalah **kompilasi** dari beberapa dataset publik, dengan 4 kelas:
-  Normal, Diabetes, AMD, dan Cataract. Proyek ini memakai kelas **Normal** dan **Cataract**.
+  Normal, Diabetes, AMD, dan Cataract. Proyek ini memakai kelas **Normal** dan **Cataract**
+  (keduanya dari AMDNet23, dikonfirmasi pemilik proyek).
 
 ### Komposisi per sumber asli
 

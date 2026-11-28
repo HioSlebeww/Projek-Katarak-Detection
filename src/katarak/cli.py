@@ -1,4 +1,7 @@
-"""Command line interface: `katarak <train|evaluate|predict|audit|make-splits|bias-report>`."""
+"""Command line interface `katarak`.
+
+Perintah: train, evaluate, predict, audit, make-splits, bias-report, compare.
+"""
 
 from __future__ import annotations
 
@@ -91,6 +94,13 @@ def _cmd_bias(args: argparse.Namespace) -> None:
     bias_report(args.experiments, args.metadata, args.output_dir)
 
 
+def _cmd_compare(args: argparse.Namespace) -> None:
+    from .compare import compare_report
+
+    compare_report(args.experiment, args.output_dir, args.models, args.metadata,
+                   quick=args.quick, n_boot=args.n_boot)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="katarak", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -145,6 +155,16 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--metadata", help="artifacts/audit/image_metadata.csv (untuk dedup MD5)")
     p.add_argument("--output-dir", default="artifacts/bias")
     p.set_defaults(func=_cmd_bias)
+
+    p = sub.add_parser("compare",
+                       help="Bandingkan + tuning model (nested CV per pasien, test terkunci)")
+    p.add_argument("experiment", help="Folder eksperimen berisi features_*.csv")
+    p.add_argument("--models", nargs="+", help="Subset kandidat (default: semua)")
+    p.add_argument("--metadata", help="image_metadata.csv (untuk dedup MD5)")
+    p.add_argument("--output-dir", help="Default: <experiment>/compare")
+    p.add_argument("--quick", action="store_true", help="Grid & fold lebih kecil (uji cepat)")
+    p.add_argument("--n-boot", type=int, default=1000, help="Jumlah resample bootstrap")
+    p.set_defaults(func=_cmd_compare)
     return parser
 
 
