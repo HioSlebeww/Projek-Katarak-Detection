@@ -33,5 +33,6 @@ model:
 
 evaluation:
   cv_folds: 5
+  group_by_patient: true
 
 output_dir: artifacts

@@ -1,0 +1,57 @@
+{
+  "experiment": "glcm_rf_improved",
+  "feature_count": 42,
+  "cv_train": {
+    "folds": 5,
+    "accuracy": {
+      "mean": 0.9887499999999999,
+      "std": 0.006123724356957951
+    },
+    "precision": {
+      "mean": 0.9900903056498919,
+      "std": 0.009169018696808211
+    },
+    "recall_sensitivity": {
+      "mean": 0.9875,
+      "std": 0.011180339887498959
+    },
+    "f1": {
+      "mean": 0.9887256337222503,
+      "std": 0.006153672459787069
+    },
+    "roc_auc": {
+      "mean": 0.999625,
+      "std": 0.0002338535866733604
+    }
+  },
+  "train": {
+    "n_samples": 800,
+    "accuracy": 0.99875,
+    "precision": 1.0,
+    "recall_sensitivity": 0.9975,
+    "specificity": 1.0,
+    "f1": 0.9987484355444305,
+    "roc_auc": 0.99999375,
+    "confusion_matrix": {
+      "tn": 400,
+      "fp": 0,
+      "fn": 1,
+      "tp": 399
+    }
+  },
+  "valid": {
+    "n_samples": 201,
+    "accuracy": 0.9800995024875622,
+    "precision": 0.9615384615384616,
+    "recall_sensitivity": 1.0,
+    "specificity": 0.9603960396039604,
+    "f1": 0.9803921568627451,
+    "roc_auc": 0.9869306930693069,
+    "confusion_matrix": {
+      "tn": 97,
+      "fp": 4,
+      "fn": 0,
+      "tp": 100
+    }
+  }
+}

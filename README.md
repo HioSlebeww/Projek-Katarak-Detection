@@ -12,18 +12,22 @@ Klasifikasi **normal vs katarak** dari citra fundus retina. Proyek ini berawal d
 
 ## Hasil
 
-| Model | Fitur | Data evaluasi | Akurasi | Presisi | Recall | F1 |
-|---|---|---|---|---|---|---|
-| GLCM + Random Forest (baseline skripsi) | 4 | valid (n=201) | 94,53% | 94,95% | 94,00% | 94,47% |
-| GLCM+ (crop ROI, CLAHE, multi-jarak/sudut) + RF | 42 | – | *Fase 2* | | | |
-| CNN transfer learning + Grad-CAM | – | – | *Fase 3* | | | |
+Dievaluasi dengan beberapa protokol, karena dataset ternyata **terkonfundasi sumber**
+(detail: [docs/FINDINGS.md](docs/FINDINGS.md)).
 
-Confusion matrix baseline (valid): TN=96, FP=5, FN=6, TP=94.
+| Protokol | GLCM + RF baseline (4 fitur) | GLCM+ + RF (42 fitur) |
+|---|---|---|
+| A. Split asli train → valid *(angka skripsi)* | 94,5% acc · AUC 0,978 | 98,0% acc · AUC 0,987 |
+| B. Dedup + CV per pasien | 95,3% · 0,988 | 98,6% · 0,997 |
+| C. **Satu sumber (ODIR) saja**, CV per pasien | **90,3%** · 0,978 | **99,0%** · 1,000 |
+| D. **Latih sumber lain → uji ODIR** | **83,3%** · sens. 73,8% | **84,4%** · sens. 76,0% |
+| CNN transfer learning + Grad-CAM | *Fase 3* | |
 
-> 🔎 **Catatan validitas:** gambar normal dan katarak kemungkinan berasal dari **sumber berbeda**
-> (pola nama file dan resolusinya berbeda). Model bisa saja mempelajari *sumber gambar*, bukan
-> kataraknya. Hal ini diuji dengan `katarak audit` (lihat di bawah) sebelum angka di atas
-> diklaim lebih jauh.
+> 🔎 **Temuan utama:** kelas bisa ditebak **93,7%** hanya dari metadata file (resolusi/ukuran),
+> karena ~60% gambar berasal dari sumber yang hanya punya satu kelas. Ditambah 23 salinan file
+> dan 37 pasien yang bocor antar split. Model memang menangkap sinyal katarak yang nyata
+> (protokol C), tetapi pada sumber baru **1 dari 4 katarak terlewat** (protokol D).
+> Langkah mitigasi ada di [ROADMAP](docs/ROADMAP.md).
 
 ## Pipeline
 
@@ -46,6 +50,8 @@ pip install -e ".[dev]"
 katarak audit -c configs/baseline_glcm_rf.yaml        # cek leakage & bias sumber data
 katarak train -c configs/baseline_glcm_rf.yaml        # reproduksi hasil skripsi
 katarak train -c configs/glcm_rf_improved.yaml        # eksperimen fitur yang lebih kaya
+katarak bias-report artifacts/baseline_glcm_rf artifacts/glcm_rf_improved \
+    --metadata artifacts/audit/image_metadata.csv   # evaluasi terkontrol bias (protokol A–E)
 katarak predict -m artifacts/baseline_glcm_rf/model.joblib path/ke/gambar.jpg
 katarak evaluate -m artifacts/baseline_glcm_rf/model.joblib -d data/raw/valid
 ```
@@ -84,15 +90,22 @@ Metrik yang dilaporkan: akurasi, presisi, **sensitivity**, **specificity**, F1, 
 - duplikat persis (MD5) & near-duplicate (dHash) **lintas split** → deteksi data leakage;
 - statistik resolusi, ukuran file, format, dan rasio latar hitam per kelas;
 - **uji shortcut**: classifier yang *hanya* melihat metadata file. Jika akurasinya tinggi,
-  kelas bisa ditebak tanpa melihat isi gambar → indikasi bias sumber data.
+  kelas bisa ditebak tanpa melihat isi gambar → indikasi bias sumber data;
+- dugaan sumber dataset dari pola nama file, file salinan manual, dan pasien yang bocor antar split.
+
+`katarak bias-report` lalu mengevaluasi ulang model dengan 5 protokol: split asli, CV bersih per
+pasien, **satu sumber saja**, **lintas sumber**, dan *probe* (seberapa mudah fitur menebak sumber).
 
 ## Struktur Proyek
 
 ```
 configs/            konfigurasi eksperimen (YAML)
-src/katarak/        package: data, preprocessing, features, models, train, inference, audit, cli
+src/katarak/        package: data, preprocessing, features, models, train, inference,
+                    audit, sources, bias, cli
 tests/              unit & integration test (dataset sintetis, tanpa data asli)
+docs/FINDINGS.md    analisis bias dataset & evaluasi terkontrol
 docs/ROADMAP.md     rencana pengembangan
+reports/            laporan hasil run pada dataset asli (agregat, tanpa gambar)
 data/               dataset (tidak di-commit)
 artifacts/          hasil eksperimen (tidak di-commit)
 ```

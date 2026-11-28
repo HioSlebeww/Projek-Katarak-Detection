@@ -32,5 +32,6 @@ model:
 
 evaluation:
   cv_folds: 5             # stratified k-fold di data train (0 = nonaktif)
+  group_by_patient: true  # CV per pasien (lihat src/katarak/sources.py)
 
 output_dir: artifacts

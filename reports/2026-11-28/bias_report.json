@@ -1,0 +1,322 @@
+{
+  "baseline_glcm_rf": {
+    "A_original": {
+      "n_samples": 201,
+      "accuracy": 0.945273631840796,
+      "precision": 0.9494949494949495,
+      "recall_sensitivity": 0.94,
+      "specificity": 0.9504950495049505,
+      "f1": 0.9447236180904522,
+      "roc_auc": 0.9778217821782178,
+      "confusion_matrix": {
+        "tn": 96,
+        "fp": 5,
+        "fn": 6,
+        "tp": 94
+      }
+    },
+    "A_per_source": [
+      {
+        "source": "cataract_series",
+        "class_name": "cataract",
+        "n": 11,
+        "accuracy": 1.0
+      },
+      {
+        "source": "eyepacs",
+        "class_name": "normal",
+        "n": 69,
+        "accuracy": 0.9565
+      },
+      {
+        "source": "img_series",
+        "class_name": "cataract",
+        "n": 9,
+        "accuracy": 1.0
+      },
+      {
+        "source": "lowres_cataract",
+        "class_name": "cataract",
+        "n": 28,
+        "accuracy": 1.0
+      },
+      {
+        "source": "odir",
+        "class_name": "cataract",
+        "n": 52,
+        "accuracy": 0.8846
+      },
+      {
+        "source": "odir",
+        "class_name": "normal",
+        "n": 30,
+        "accuracy": 0.9667
+      },
+      {
+        "source": "other",
+        "class_name": "normal",
+        "n": 2,
+        "accuracy": 0.5
+      }
+    ],
+    "n_duplicates_removed": 23,
+    "patients_in_train_and_valid": 37,
+    "B_clean_group_cv": {
+      "n_samples": 978,
+      "accuracy": 0.9529652351738241,
+      "precision": 0.9537815126050421,
+      "recall_sensitivity": 0.9497907949790795,
+      "specificity": 0.956,
+      "f1": 0.9517819706498952,
+      "roc_auc": 0.9882824267782426,
+      "confusion_matrix": {
+        "tn": 478,
+        "fp": 22,
+        "fn": 24,
+        "tp": 454
+      }
+    },
+    "source_composition": {
+      "cataract_series": {
+        "cataract": 36,
+        "normal": 0
+      },
+      "eyepacs": {
+        "cataract": 0,
+        "normal": 337
+      },
+      "img_series": {
+        "cataract": 44,
+        "normal": 0
+      },
+      "lowres_cataract": {
+        "cataract": 169,
+        "normal": 0
+      },
+      "odir": {
+        "cataract": 229,
+        "normal": 161
+      },
+      "other": {
+        "cataract": 0,
+        "normal": 2
+      }
+    },
+    "C_single_source": {
+      "odir": {
+        "n_samples": 390,
+        "accuracy": 0.9025641025641026,
+        "precision": 0.9244444444444444,
+        "recall_sensitivity": 0.9082969432314411,
+        "specificity": 0.8944099378881988,
+        "f1": 0.9162995594713657,
+        "roc_auc": 0.9777455314763079,
+        "confusion_matrix": {
+          "tn": 144,
+          "fp": 17,
+          "fn": 21,
+          "tp": 208
+        }
+      }
+    },
+    "D_cross_source": {
+      "odir": {
+        "n_samples": 390,
+        "accuracy": 0.8333333333333334,
+        "precision": 0.9712643678160919,
+        "recall_sensitivity": 0.7379912663755459,
+        "specificity": 0.968944099378882,
+        "f1": 0.8387096774193549,
+        "roc_auc": 0.9220483332881283,
+        "confusion_matrix": {
+          "tn": 156,
+          "fp": 5,
+          "fn": 60,
+          "tp": 169
+        }
+      }
+    },
+    "E_source_probe": [
+      {
+        "class": "normal",
+        "sources": [
+          "eyepacs",
+          "odir"
+        ],
+        "n": 498,
+        "accuracy": 0.8714859437751004,
+        "roc_auc": 0.9325524817074294
+      },
+      {
+        "class": "cataract",
+        "sources": [
+          "odir",
+          "lowres_cataract"
+        ],
+        "n": 398,
+        "accuracy": 0.9723618090452262,
+        "roc_auc": 0.9967313506110953
+      }
+    ]
+  },
+  "glcm_rf_improved": {
+    "A_original": {
+      "n_samples": 201,
+      "accuracy": 0.9800995024875622,
+      "precision": 0.9615384615384616,
+      "recall_sensitivity": 1.0,
+      "specificity": 0.9603960396039604,
+      "f1": 0.9803921568627451,
+      "roc_auc": 0.9869306930693069,
+      "confusion_matrix": {
+        "tn": 97,
+        "fp": 4,
+        "fn": 0,
+        "tp": 100
+      }
+    },
+    "A_per_source": [
+      {
+        "source": "cataract_series",
+        "class_name": "cataract",
+        "n": 11,
+        "accuracy": 1.0
+      },
+      {
+        "source": "eyepacs",
+        "class_name": "normal",
+        "n": 69,
+        "accuracy": 0.9565
+      },
+      {
+        "source": "img_series",
+        "class_name": "cataract",
+        "n": 9,
+        "accuracy": 1.0
+      },
+      {
+        "source": "lowres_cataract",
+        "class_name": "cataract",
+        "n": 28,
+        "accuracy": 1.0
+      },
+      {
+        "source": "odir",
+        "class_name": "cataract",
+        "n": 52,
+        "accuracy": 1.0
+      },
+      {
+        "source": "odir",
+        "class_name": "normal",
+        "n": 30,
+        "accuracy": 1.0
+      },
+      {
+        "source": "other",
+        "class_name": "normal",
+        "n": 2,
+        "accuracy": 0.5
+      }
+    ],
+    "n_duplicates_removed": 23,
+    "patients_in_train_and_valid": 37,
+    "B_clean_group_cv": {
+      "n_samples": 978,
+      "accuracy": 0.9856850715746421,
+      "precision": 0.9833333333333333,
+      "recall_sensitivity": 0.9874476987447699,
+      "specificity": 0.984,
+      "f1": 0.9853862212943633,
+      "roc_auc": 0.9971213389121338,
+      "confusion_matrix": {
+        "tn": 492,
+        "fp": 8,
+        "fn": 6,
+        "tp": 472
+      }
+    },
+    "source_composition": {
+      "cataract_series": {
+        "cataract": 36,
+        "normal": 0
+      },
+      "eyepacs": {
+        "cataract": 0,
+        "normal": 337
+      },
+      "img_series": {
+        "cataract": 44,
+        "normal": 0
+      },
+      "lowres_cataract": {
+        "cataract": 169,
+        "normal": 0
+      },
+      "odir": {
+        "cataract": 229,
+        "normal": 161
+      },
+      "other": {
+        "cataract": 0,
+        "normal": 2
+      }
+    },
+    "C_single_source": {
+      "odir": {
+        "n_samples": 390,
+        "accuracy": 0.9897435897435898,
+        "precision": 0.9912663755458515,
+        "recall_sensitivity": 0.9912663755458515,
+        "specificity": 0.9875776397515528,
+        "f1": 0.9912663755458515,
+        "roc_auc": 0.9996202771976457,
+        "confusion_matrix": {
+          "tn": 159,
+          "fp": 2,
+          "fn": 2,
+          "tp": 227
+        }
+      }
+    },
+    "D_cross_source": {
+      "odir": {
+        "n_samples": 390,
+        "accuracy": 0.8435897435897436,
+        "precision": 0.9666666666666667,
+        "recall_sensitivity": 0.759825327510917,
+        "specificity": 0.9627329192546584,
+        "f1": 0.8508557457212714,
+        "roc_auc": 0.9746535029428518,
+        "confusion_matrix": {
+          "tn": 155,
+          "fp": 6,
+          "fn": 55,
+          "tp": 174
+        }
+      }
+    },
+    "E_source_probe": [
+      {
+        "class": "normal",
+        "sources": [
+          "eyepacs",
+          "odir"
+        ],
+        "n": 498,
+        "accuracy": 0.8995983935742972,
+        "roc_auc": 0.9432515620104319
+      },
+      {
+        "class": "cataract",
+        "sources": [
+          "odir",
+          "lowres_cataract"
+        ],
+        "n": 398,
+        "accuracy": 0.9874371859296482,
+        "roc_auc": 0.9994573783623162
+      }
+    ]
+  }
+}

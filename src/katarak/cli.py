@@ -1,4 +1,4 @@
-"""Command line interface: `katarak <train|evaluate|predict|audit>`."""
+"""Command line interface: `katarak <train|evaluate|predict|audit|bias-report>`."""
 
 from __future__ import annotations
 
@@ -62,6 +62,12 @@ def _cmd_audit(args: argparse.Namespace) -> None:
     run_audit(cfg, args.output_dir)
 
 
+def _cmd_bias(args: argparse.Namespace) -> None:
+    from .bias import bias_report
+
+    bias_report(args.experiments, args.metadata, args.output_dir)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="katarak", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -93,6 +99,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--data-root")
     p.add_argument("--output-dir", type=Path)
     p.set_defaults(func=_cmd_audit)
+
+    p = sub.add_parser("bias-report",
+                       help="Evaluasi terkontrol bias (dedup, per pasien, satu/lintas sumber)")
+    p.add_argument("experiments", nargs="+", help="Folder eksperimen (artifacts/<nama>)")
+    p.add_argument("--metadata", help="artifacts/audit/image_metadata.csv (untuk dedup MD5)")
+    p.add_argument("--output-dir", default="artifacts/bias")
+    p.set_defaults(func=_cmd_bias)
     return parser
 
 

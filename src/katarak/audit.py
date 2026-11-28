@@ -22,6 +22,7 @@ from sklearn.model_selection import StratifiedKFold, cross_val_score
 from .config import Config
 from .data import available_splits, load_split
 from .preprocessing import read_image
+from .sources import infer_source, is_copy, patient_group
 
 METADATA_FEATURES = ["width", "height", "aspect_ratio", "file_size_kb", "bytes_per_pixel",
                      "is_png", "black_border_ratio"]
@@ -123,6 +124,22 @@ def run_audit(cfg: Config, out_dir: str | Path | None = None) -> dict:
     near = find_near_duplicates(df)
     shortcut = metadata_shortcut_score(df, cfg.seed)
 
+    df["source"] = df["path"].map(infer_source)
+    df["is_copy"] = df["path"].map(is_copy)
+    df["group"] = df["path"].map(patient_group)
+    sources = pd.crosstab(df["source"], [df["class_name"], df["split"]])
+    split_groups = df.groupby("split")["group"].apply(set)
+    leaked_patients = sorted(
+        g for g in set.intersection(*split_groups) if "." not in g
+    ) if len(split_groups) > 1 else []
+    near_summary = {}
+    if len(near):
+        near = near.assign(same_class=near["class_a"] == near["class_b"])
+        near_summary = {
+            int(d): {"pairs": int(len(g)), "cross_class": int((~g["same_class"]).sum())}
+            for d, g in near.groupby("distance")
+        }
+
     df.drop(columns=["dhash"], errors="ignore").to_csv(out_dir / "image_metadata.csv", index=False)
     near.to_csv(out_dir / "near_duplicates_cross_split.csv", index=False)
 
@@ -132,34 +149,52 @@ def run_audit(cfg: Config, out_dir: str | Path | None = None) -> dict:
         "exact_duplicate_groups": len(exact_dups),
         "exact_duplicates_cross_split": len(cross_split_exact),
         "near_duplicates_cross_split": int(len(near)),
+        "near_duplicates_by_distance": near_summary,
+        "manual_copies": int(df["is_copy"].sum()),
+        "patients_across_splits": len(leaked_patients),
+        "patients_across_splits_examples": leaked_patients[:20],
         "metadata_shortcut": shortcut,
     }
     with open(out_dir / "audit.json", "w", encoding="utf-8") as f:
         json.dump(result, f, indent=2)
-    report = _render_report(result, summary, formats)
+    report = _render_report(result, summary, formats, sources)
     (out_dir / "audit_report.md").write_text(report, encoding="utf-8")
     print(report)
     print(f"\nLaporan lengkap: {out_dir}")
     return result
 
 
-def _render_report(result: dict, summary: pd.DataFrame, formats: pd.DataFrame) -> str:
+def _render_report(
+    result: dict, summary: pd.DataFrame, formats: pd.DataFrame, sources: pd.DataFrame
+) -> str:
     sc = result["metadata_shortcut"]
+    md = (lambda t: t.to_markdown()) if _has_tabulate() else (lambda t: t.to_string())
     lines = [
         "# Laporan Audit Dataset",
         "",
         f"- Total gambar: **{result['n_images']}**  (tidak terbaca: {len(result['unreadable'])})",
         f"- Grup duplikat persis (MD5): **{result['exact_duplicate_groups']}**",
         f"- Duplikat persis lintas split (leakage): **{result['exact_duplicates_cross_split']}**",
-        f"- Near-duplicate lintas split (dHash ≤ 4): **{result['near_duplicates_cross_split']}**",
+        f"- Near-duplicate lintas split (dHash ≤ 4): **{result['near_duplicates_cross_split']}**"
+        + "".join(f"\n  - jarak {d}: {v['pairs']} pasang ({v['cross_class']} beda kelas)"
+                  for d, v in result["near_duplicates_by_distance"].items()),
+        f"- File salinan manual (`Copy of …`, `… (1)`): **{result['manual_copies']}**",
+        f"- Pasien yang muncul di lebih dari satu split: **{result['patients_across_splits']}**",
+        "",
+        "> Catatan: dHash 64-bit kurang diskriminatif untuk citra fundus (semuanya lingkaran di",
+        "> latar hitam). Pasangan *beda kelas* hampir pasti false positive; fokus pada jarak 0–1.",
+        "",
+        "## Dugaan sumber dataset (dari pola nama file)",
+        "",
+        md(sources),
         "",
         "## Statistik per split & kelas",
         "",
-        summary.to_markdown() if _has_tabulate() else summary.to_string(),
+        md(summary),
         "",
         "## Format file per kelas",
         "",
-        formats.to_markdown() if _has_tabulate() else formats.to_string(),
+        md(formats),
         "",
         "## Uji shortcut: menebak kelas hanya dari metadata file",
         "",

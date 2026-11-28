@@ -46,6 +46,7 @@ class ModelConfig:
 @dataclass
 class EvaluationConfig:
     cv_folds: int = 5
+    group_by_patient: bool = True  # mata kiri/kanan pasien yang sama & salinan file di fold sama
 
 
 @dataclass

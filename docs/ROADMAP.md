@@ -29,7 +29,8 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 - [x] `pyproject.toml`, `requirements.txt`, `.gitignore` (data & artefak tidak di-commit), LICENSE
 - [x] README dengan hasil baseline, quickstart lokal & Colab, disclaimer medis
 - [x] `data/README.md` (struktur dataset)
-- [ ] **Isi sumber + lisensi dataset** di `data/README.md` ← perlu info dari pemilik proyek
+- [x] Dugaan sumber dataset dari pola nama file di `data/README.md`
+- [ ] **Konfirmasi link + lisensi tiap sumber dataset** ← perlu info dari pemilik proyek
 - [ ] (Opsional) simpan notebook skripsi di `notebooks/01_baseline_glcm_rf.ipynb`
 
 ### ✅ Fase 1 — Refactor Notebook → Package Python
@@ -38,30 +39,33 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 - [x] CLI: `katarak train | evaluate | predict | audit`
 - [x] Artefak otomatis: model bundle, `metrics.json`, confusion matrix, prediksi per gambar, feature importance
 - [x] Cache fitur (eksperimen berikutnya instan), ekstraksi paralel, gambar rusak dilewati dengan aman
-- [x] 16 test (pytest) + CI GitHub Actions (ruff + pytest, Python 3.10 & 3.12)
+- [x] Test pytest + CI GitHub Actions (ruff + pytest, Python 3.10 & 3.12)
 
 ### 🔄 Fase 2 — Evaluasi yang Ketat & Data-Centric (inti portofolio DS)
-- [x] Tool `katarak audit`: duplikat/leakage lintas split, statistik per kelas, **uji shortcut metadata**
-- [x] Metrik medis: sensitivity, specificity, ROC-AUC; stratified 5-fold CV di data train
-- [ ] **Jalankan audit + baseline pada dataset asli**, catat hasilnya di README
-- [ ] Split ulang train / val / **test terkunci** (stratified, tanpa near-duplicate lintas split)
-- [ ] Eksperimen ablation (satu perubahan per eksperimen, semuanya dicatat):
-  - [ ] ukuran gambar 128 vs 256; level GLCM 256 vs 64 vs 32
-  - [ ] multi-jarak & multi-sudut, agregasi `mean_range`
-  - [ ] crop ROI fundus, CLAHE
-  - [ ] fitur tambahan: LBP, histogram warna HSV, statistik orde pertama
-- [ ] Perbandingan model: RF, Extra Trees, SVM, Logistic Regression, KNN, XGBoost/LightGBM
-- [ ] Hyperparameter tuning (Optuna / `RandomizedSearchCV`) **hanya di data train/CV**
-- [ ] Mitigasi bias sumber: samakan resolusi/kompresi, uji model pada gambar yang di-"re-encode",
-      atau tambah data normal & katarak dari sumber yang sama
-- [ ] Statistik: confidence interval (bootstrap) untuk metrik test, uji McNemar antar model
-- [ ] Interpretabilitas: SHAP untuk model GLCM, analisis error (gambar yang salah prediksi)
-- [ ] Tracking eksperimen: MLflow (atau minimal tabel `results.csv` otomatis)
-- [ ] Notebook laporan: `notebooks/02_data_audit.ipynb`, `notebooks/03_experiments.ipynb`
+**Hasil run pertama pada data asli → [docs/FINDINGS.md](FINDINGS.md)**
+
+- [x] Tool `katarak audit`: duplikat/leakage, statistik per kelas, **uji shortcut metadata**, sumber, pasien bocor
+- [x] Metrik medis: sensitivity, specificity, ROC-AUC; CV **dikelompokkan per pasien**
+- [x] Audit + baseline + improved pada dataset asli → baseline identik dengan skripsi (94,53%)
+- [x] Temuan: shortcut metadata 93,7%, 23 salinan, 37 pasien bocor, ~60% gambar dari sumber satu-kelas
+- [x] `katarak bias-report`: protokol A (asli), B (bersih), C (satu sumber), D (lintas sumber), E (probe sumber)
+- [ ] **Dataset bersih v2**: buang salinan, split per pasien, test set terkunci (`katarak make-splits`)
+- [ ] **Harmonisasi lintas sumber**: crop ROI → resize ke resolusi bersama → re-encode JPEG kualitas sama;
+      ukur dampaknya ke probe AUC (target turun) & protokol C/D (target tetap/naik)
+- [ ] **Data tambahan**: ODIR-5K penuh sebagai data utama satu sumber; sumber lain = test eksternal
+- [ ] Ablation (catat di tabel, protokol C & D sebagai metrik utama):
+  - [ ] ukuran gambar, level GLCM, jarak/sudut, agregasi
+  - [ ] fitur tambahan: LBP, statistik orde pertama, ukuran ketajaman (variance of Laplacian)
+- [ ] Perbandingan model: RF, Extra Trees, SVM, Logistic Regression, XGBoost/LightGBM
+- [ ] Hyperparameter tuning (Optuna) **di dalam CV per pasien**
+- [ ] Statistik: bootstrap CI untuk metrik, uji McNemar antar model
+- [ ] Interpretabilitas: SHAP; galeri gambar yang salah prediksi per sumber
+- [ ] Tracking eksperimen: MLflow (atau tabel `results.csv` otomatis)
 
 ### ⬜ Fase 3 — Deep Learning & Explainability ⭐
 - [ ] PyTorch + `timm`: EfficientNet-B0 / MobileNetV3 / ResNet50 (transfer learning)
-- [ ] Augmentasi, early stopping, LR scheduler, seed; evaluasi di **test set yang sama**
+- [ ] Augmentasi, early stopping, LR scheduler, seed; evaluasi dengan **protokol A–E yang sama**
+      (CNN sangat rawan shortcut sumber → protokol D & Grad-CAM wajib)
 - [ ] **Grad-CAM**: apakah model melihat lensa/kekeruhan atau tepi gambar/latar? (bukti tidak ada shortcut)
 - [ ] (Opsional) GLCM + embedding CNN digabung; kalibrasi probabilitas (reliability diagram)
 - [ ] (Opsional) uji generalisasi pada dataset eksternal; ekstensi multi-kelas (glaukoma, DR) dari ODIR
@@ -83,14 +87,11 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 
 ## 3. Urutan Kerja Berikutnya (konkret)
 
-1. Jalankan di Colab (dataset Anda ada di Drive):
-   ```
-   !katarak audit -c configs/baseline_glcm_rf.yaml --data-root /content/drive/MyDrive/datasets
-   !katarak train -c configs/baseline_glcm_rf.yaml --data-root /content/drive/MyDrive/datasets
-   !katarak train -c configs/glcm_rf_improved.yaml --data-root /content/drive/MyDrive/datasets
-   ```
-2. Kirim isi `artifacts/audit/audit_report.md` dan kedua `metrics.json`.
-3. Berdasarkan hasil audit → putuskan strategi split/mitigasi bias → lanjut ablation & perbandingan model.
+1. Konfirmasi sumber/link dataset (Kaggle ODIR-5K, EyePACS, dsb.) → isi `data/README.md`.
+2. Implementasi `katarak make-splits` (dataset bersih v2) + opsi harmonisasi di preprocessing.
+3. Jalankan ulang audit + bias-report pada data yang sudah diharmonisasi → bandingkan dengan
+   `reports/2026-11-28/`.
+4. Lanjut ablation & perbandingan model dengan protokol C/D sebagai metrik utama.
 
 ## 4. Skill yang Ditunjukkan ke Rekruter
 
@@ -98,7 +99,7 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 |---|---|
 | Software engineering untuk ML | package, config, CLI, test, CI |
 | Evaluasi yang benar | CV, test terkunci, CI bootstrap, metrik medis |
-| Data-centric thinking | audit leakage & shortcut, mitigasi bias |
+| Data-centric thinking | audit leakage & shortcut, evaluasi lintas sumber, mitigasi bias |
 | Feature engineering klasik | GLCM multi-skala, LBP, ablation |
 | Deep learning & XAI | transfer learning, Grad-CAM, kalibrasi |
 | MLOps dasar | tracking eksperimen, Docker, API, deploy |
@@ -107,6 +108,8 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 
 > **Cataract Detection from Fundus Images** — Refactored a thesis notebook into a tested,
 > config-driven ML package (Python, scikit-learn, OpenCV, CI). Built a dataset audit tool that
-> detects cross-split leakage and source-bias shortcuts; compared GLCM-based classical models
+> revealed source confounding (class predictable at 93.7% from file metadata alone), duplicate
+> leakage and patient leakage; showed the reported 94.5% accuracy dropped to 83% (sensitivity 74%)
+> under cross-source evaluation, then compared GLCM-based classical models
 > with CNN transfer learning (PyTorch) using locked test-set evaluation, bootstrap CIs and
 > Grad-CAM; served the best model via FastAPI/Gradio on Hugging Face Spaces.
