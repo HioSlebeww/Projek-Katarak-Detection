@@ -1,6 +1,7 @@
 """Command line interface `katarak`.
 
-Perintah: train, evaluate, predict, audit, make-splits, bias-report, compare.
+Perintah: train, evaluate, predict, audit, make-splits, bias-report, compare,
+cnn-train, cnn-protocols, gradcam (Fase 3, butuh `pip install -e ".[deep]"`).
 """
 
 from __future__ import annotations
@@ -101,6 +102,37 @@ def _cmd_compare(args: argparse.Namespace) -> None:
                    quick=args.quick, n_boot=args.n_boot)
 
 
+def _deep_cfg(args: argparse.Namespace) -> Config:
+    cfg = Config.from_yaml(args.config)
+    if args.data_root:
+        cfg.data.root = args.data_root
+    if args.output_dir:
+        cfg.output_dir = args.output_dir
+    if getattr(args, "epochs", None):
+        cfg.deep.epochs = args.epochs
+    return cfg
+
+
+def _cmd_cnn_train(args: argparse.Namespace) -> None:
+    from .deep.experiment import cnn_train
+
+    cnn_train(_deep_cfg(args), eval_test=args.eval_test)
+
+
+def _cmd_cnn_protocols(args: argparse.Namespace) -> None:
+    from .deep.experiment import cnn_protocols
+
+    cnn_protocols(_deep_cfg(args), args.protocols, folds=args.folds)
+
+
+def _cmd_gradcam(args: argparse.Namespace) -> None:
+    from .deep.experiment import gradcam_report
+
+    if args.split == "test" and not args.eval_test:
+        raise SystemExit("Test set terkunci: tambahkan --eval-test untuk Grad-CAM di test.")
+    gradcam_report(args.model, args.split, args.data_root, args.output_dir, args.n_per_group)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="katarak", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -165,6 +197,34 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--quick", action="store_true", help="Grid & fold lebih kecil (uji cepat)")
     p.add_argument("--n-boot", type=int, default=1000, help="Jumlah resample bootstrap")
     p.set_defaults(func=_cmd_compare)
+
+    def deep_common(p: argparse.ArgumentParser) -> None:
+        p.add_argument("--config", "-c", required=True, type=Path)
+        p.add_argument("--data-root", help="Override data.root di config")
+        p.add_argument("--output-dir", help="Override output_dir di config")
+        p.add_argument("--epochs", type=int, help="Override deep.epochs (mis. uji cepat)")
+
+    p = sub.add_parser("cnn-train", help="Fase 3: fine-tune CNN (split manifest, test terkunci)")
+    deep_common(p)
+    p.add_argument("--eval-test", action="store_true",
+                   help="Evaluasi test set terkunci (HANYA untuk evaluasi akhir)")
+    p.set_defaults(func=_cmd_cnn_train)
+
+    p = sub.add_parser("cnn-protocols",
+                       help="Fase 3: protokol bias C/D/E untuk CNN (train+valid saja)")
+    deep_common(p)
+    p.add_argument("--protocols", nargs="+", default=["C", "D", "E"], choices=list("CDEcde"))
+    p.add_argument("--folds", type=int, default=5, help="Jumlah fold protokol C")
+    p.set_defaults(func=_cmd_cnn_protocols)
+
+    p = sub.add_parser("gradcam", help="Fase 3: Grad-CAM + metrik perhatian di luar retina")
+    p.add_argument("--model", "-m", required=True, type=Path, help="artifacts/<exp>/model.pt")
+    p.add_argument("--split", default="valid", choices=["train", "valid", "test"])
+    p.add_argument("--data-root")
+    p.add_argument("--output-dir")
+    p.add_argument("--n-per-group", type=int, default=2, help="Contoh per sumber×kelas di galeri")
+    p.add_argument("--eval-test", action="store_true", help="Izinkan split test")
+    p.set_defaults(func=_cmd_gradcam)
     return parser
 
 

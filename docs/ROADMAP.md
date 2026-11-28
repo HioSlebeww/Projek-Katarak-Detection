@@ -74,11 +74,15 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 - [ ] Interpretabilitas: SHAP; galeri gambar yang salah prediksi per sumber
 - [ ] Tracking eksperimen: MLflow (atau tabel `results.csv` otomatis)
 
-### ⬜ Fase 3 — Deep Learning & Explainability ⭐
-- [ ] PyTorch + `timm`: EfficientNet-B0 / MobileNetV3 / ResNet50 (transfer learning)
-- [ ] Augmentasi, early stopping, LR scheduler, seed; evaluasi dengan **protokol A–E yang sama**
-      (CNN sangat rawan shortcut sumber → protokol D & Grad-CAM wajib)
-- [ ] **Grad-CAM**: apakah model melihat lensa/kekeruhan atau tepi gambar/latar? (bukti tidak ada shortcut)
+### 🔄 Fase 3 — Deep Learning & Explainability ⭐
+- [x] `katarak.deep`: PyTorch + torchvision (EfficientNet-B0 default; ResNet/MobileNet/ConvNeXt didukung),
+      bobot ImageNet, AdamW + warmup-cosine, AMP, seed, cache gambar (Drive dibaca sekali)
+- [x] Augmentasi, early stopping pada **potongan train per pasien** (valid & test tidak memengaruhi training)
+- [x] `katarak cnn-protocols`: protokol **C/D/E yang sama** dengan GLCM; probe sumber pada embedding
+      (ImageNet saja vs setelah fine-tuning)
+- [x] `katarak gradcam`: galeri + **metrik kuantitatif massa perhatian di luar retina**
+- [x] Config `v3_cnn_raw` vs `v3_cnn_harmonized` + `notebooks/colab_v3_cnn.ipynb` (GPU T4)
+- [ ] 🔄 **Jalankan notebook v3 di Colab** → bandingkan dengan GLCM → pilih CNN → test (sekali)
 - [ ] (Opsional) GLCM + embedding CNN digabung; kalibrasi probabilitas (reliability diagram)
 - [ ] (Opsional) uji generalisasi pada dataset eksternal; ekstensi **4 kelas AMDNet23** (Normal, Diabetes, AMD, Cataract)
 - [ ] Tabel perbandingan akhir: akurasi, sensitivity, specificity, ROC-AUC, ukuran model, latency
@@ -99,16 +103,13 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 
 ## 3. Urutan Kerja Berikutnya (konkret)
 
-Fase 2 selesai: model klasik final sudah dievaluasi di test set terkunci.
-
-1. **Interpretabilitas**: SHAP/permutation importance + tinjau visual 6 gambar yang salah prediksi.
-2. **Fase 3 — CNN + Grad-CAM** dengan manifest v2, harmonisasi, dan protokol A–E yang sama.
-   Pertanyaan riset: *apakah CNN lebih rawan shortcut sumber daripada GLCM, dan apakah harmonisasi
-   juga menolongnya?* Test set v2 sudah terpakai sekali, jadi untuk perbandingan CNN yang adil:
-   bandingkan di protokol B/C/D (dev), lalu laporkan CNN di test yang sama **sekali** dengan
-   catatan bahwa test sudah pernah dibuka untuk model klasik.
-3. **Validasi eksternal** (paling berharga): ODIR-5K penuh / dataset fundus lain sebagai test baru.
-4. Fase 4–5: demo Gradio di Hugging Face Spaces + update model card.
+1. Jalankan `notebooks/colab_v3_cnn.ipynb` (runtime **T4 GPU**, *Run all*) → bagikan
+   `katarak_results/v3_cnn`.
+2. Analisis CNN vs GLCM pada protokol C/D/E + Grad-CAM. Pilih CNN (raw vs harmonized) **tanpa**
+   melihat test.
+3. Evaluasi CNN terpilih di test set **satu kali** (`katarak cnn-train ... --eval-test`). Test sudah
+   pernah dibuka untuk model GLCM, dan ini dicatat terbuka di laporan.
+4. Fase 4: demo Gradio (prediksi + Grad-CAM + disclaimer) di Hugging Face Spaces.
 
 ## 4. Skill yang Ditunjukkan ke Rekruter
 

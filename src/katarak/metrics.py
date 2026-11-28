@@ -99,3 +99,24 @@ def format_ci(m: dict) -> str:
              "specificity": "specificity", "roc_auc": "ROC-AUC"}
     return "  CI 95% (bootstrap per pasien): " + "  ".join(
         f"{names[k]}=[{ci[k][0]:.3f}, {ci[k][1]:.3f}]" for k in names if k in ci)
+
+
+def evaluate_split(y: np.ndarray, y_pred: np.ndarray, y_score: np.ndarray | None,
+                   paths, class_names, seed: int = 42) -> dict:
+    """Metrik + CI 95% bootstrap per pasien + akurasi per sumber untuk satu split evaluasi."""
+    import pandas as pd
+
+    from .sources import infer_source, patient_group
+
+    y, y_pred = np.asarray(y), np.asarray(y_pred)
+    m = compute_metrics(y, y_pred, y_score)
+    if y_score is not None and len(np.unique(y)) == 2:
+        groups = np.array([patient_group(p) for p in paths])
+        m["ci95"] = bootstrap_ci(y, np.asarray(y_score), groups, seed=seed)
+    m["per_source"] = (
+        pd.DataFrame({"source": [infer_source(p) for p in paths],
+                      "class_name": list(class_names), "correct": y_pred == y})
+        .groupby(["source", "class_name"])["correct"].agg(["size", "mean"])
+        .rename(columns={"size": "n", "mean": "accuracy"}).round(4)
+        .reset_index().to_dict(orient="records"))
+    return m

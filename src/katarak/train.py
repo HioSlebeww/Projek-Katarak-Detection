@@ -20,14 +20,14 @@ from .config import Config
 from .data import available_splits, load_split
 from .features import extract_dataset, feature_names
 from .metrics import (
-    bootstrap_ci,
     compute_metrics,
+    evaluate_split,
     format_ci,
     format_metrics,
     plot_confusion_matrix,
 )
 from .models import build_model
-from .sources import infer_source, patient_group
+from .sources import patient_group
 
 logger = logging.getLogger(__name__)
 
@@ -110,17 +110,11 @@ def train(cfg: Config, n_jobs: int = -1, use_cache: bool = True) -> dict:
         X, y = frame[names], frame["label"].to_numpy()
         y_pred = pipeline.predict(X)
         y_score = _positive_score(pipeline, X)
-        metrics[split] = compute_metrics(y, y_pred, y_score)
-        if split != "train" and y_score is not None and len(np.unique(y)) == 2:
-            groups = frame["path"].map(patient_group).to_numpy()
-            metrics[split]["ci95"] = bootstrap_ci(y, y_score, groups, seed=cfg.seed)
-            src = frame["path"].map(infer_source)
-            metrics[split]["per_source"] = (
-                pd.DataFrame({"source": src, "class_name": frame["class_name"],
-                              "correct": y_pred == y})
-                .groupby(["source", "class_name"])["correct"].agg(["size", "mean"])
-                .rename(columns={"size": "n", "mean": "accuracy"}).round(4)
-                .reset_index().to_dict(orient="records"))
+        if split == "train":
+            metrics[split] = compute_metrics(y, y_pred, y_score)
+        else:
+            metrics[split] = evaluate_split(y, y_pred, y_score, frame["path"],
+                                            frame["class_name"], cfg.seed)
         if split != "train":
             plot_confusion_matrix(y, y_pred, cfg.data.classes,
                                   out_dir / f"confusion_matrix_{split}.png",

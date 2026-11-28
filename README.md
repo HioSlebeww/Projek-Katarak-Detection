@@ -24,7 +24,7 @@ sumber yang tidak pernah dilihat) adalah ujian paling jujur untuk generalisasi.
 | **v2: split per pasien + harmonisasi lintas sumber** (42 fitur + RF) | 98,6% | 98,4% | 98,5% | **98,5% / 97,4%** |
 | v2 final: RF ter-tuning (nested CV) | – | 98,6% bal. acc [97,6–99,3] | – | 99,0% bal. acc / 98,0% |
 | 🎯 **Test set terkunci** (140 gambar, pasien baru, dibuka satu kali) | **95,7%** [92,4–98,6] · sens. **97,1%** · spec. 94,4% · AUC **0,998** | | | |
-| CNN transfer learning + Grad-CAM | *Fase 3* | | | |
+| CNN (EfficientNet-B0) + Grad-CAM, raw vs harmonized | *kode & notebook siap, menunggu run GPU* | | | |
 
 > 🔎 **Cerita proyek dalam 3 langkah:**
 > 1. **Audit:** kelas bisa ditebak **93,7%** hanya dari metadata file. AMDNet23 menyusun tiap kelas
@@ -67,6 +67,11 @@ katarak make-splits -c configs/baseline_glcm_rf.yaml -o data/splits/v2.csv   # s
 katarak train -c configs/v2_harmonized_noblur.yaml   # test set TIDAK dievaluasi
 katarak compare artifacts/v2_harmonized_noblur       # 6 model, nested CV per pasien + CI bootstrap
 katarak train -c configs/v2_final.yaml --eval-test   # evaluasi akhir test set, SATU KALI
+
+# Fase 3: CNN + Grad-CAM (pip install -e ".[deep]"; GPU disarankan → notebooks/colab_v3_cnn.ipynb)
+katarak cnn-train -c configs/v3_cnn_harmonized.yaml          # fine-tune, evaluasi valid
+katarak cnn-protocols -c configs/v3_cnn_harmonized.yaml      # protokol bias C/D/E
+katarak gradcam -m artifacts/v3_cnn_harmonized/model.pt      # Grad-CAM + perhatian di luar retina
 katarak predict -m artifacts/baseline_glcm_rf/model.joblib path/ke/gambar.jpg
 katarak evaluate -m artifacts/baseline_glcm_rf/model.joblib -d data/raw/valid
 ```
@@ -121,9 +126,10 @@ pasien, **satu sumber saja**, **lintas sumber**, dan *probe* (seberapa mudah fit
 ```
 configs/            konfigurasi eksperimen (YAML); v2_* = dataset bersih + harmonisasi
 data/splits/        manifest split v2 (path relatif, tanpa gambar)
-notebooks/          notebook skripsi asli + notebook Colab eksperimen v2 & evaluasi akhir
+notebooks/          notebook skripsi asli + notebook Colab v2, evaluasi akhir, v3 (CNN)
 src/katarak/        package: data, preprocessing, features, models, train, inference,
                     audit, sources, bias, splits, compare, cli
+src/katarak/deep/   Fase 3: data, models, engine (training), gradcam, experiment
 tests/              unit & integration test (dataset sintetis, tanpa data asli)
 docs/FINDINGS.md    analisis bias dataset & evaluasi terkontrol
 docs/ROADMAP.md     rencana pengembangan

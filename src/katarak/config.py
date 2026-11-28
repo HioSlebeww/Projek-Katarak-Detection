@@ -57,6 +57,24 @@ class EvaluationConfig:
 
 
 @dataclass
+class DeepConfig:
+    """Fase 3: CNN transfer learning (torchvision). Dipakai oleh `katarak cnn-*`."""
+    arch: str = "efficientnet_b0"   # nama model torchvision: efficientnet_b0, resnet50, ...
+    pretrained: bool = True         # bobot ImageNet
+    epochs: int = 25
+    batch_size: int = 32
+    lr: float = 3e-4
+    weight_decay: float = 1e-4
+    freeze_epochs: int = 1          # epoch awal: hanya head yang dilatih
+    patience: int = 6               # early stopping (ROC-AUC di subset early-stop)
+    early_stop_frac: float = 0.15   # porsi TRAIN (per pasien) utk early stopping; valid bersih
+    augment: bool = True
+    dropout: float = 0.2
+    num_workers: int = 2
+    amp: bool = True                # mixed precision (hanya jika CUDA)
+
+
+@dataclass
 class Config:
     experiment_name: str = "experiment"
     seed: int = 42
@@ -65,6 +83,7 @@ class Config:
     features: FeatureConfig = field(default_factory=FeatureConfig)
     model: ModelConfig = field(default_factory=ModelConfig)
     evaluation: EvaluationConfig = field(default_factory=EvaluationConfig)
+    deep: DeepConfig = field(default_factory=DeepConfig)
     output_dir: str = "artifacts"
 
     @classmethod
@@ -75,6 +94,7 @@ class Config:
             "features": FeatureConfig,
             "model": ModelConfig,
             "evaluation": EvaluationConfig,
+            "deep": DeepConfig,
         }
         known = set(cls.__dataclass_fields__)
         unknown = set(raw) - known
