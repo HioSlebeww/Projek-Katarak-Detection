@@ -1,0 +1,21 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+.env
+.env.*
+!.env.example
+.ipynb_checkpoints/
+/data/*
+!/data/README.md
+/artifacts/*
+!/artifacts/.gitkeep
+/reports/*
+!/reports/.gitkeep
+*.joblib
+# Connector downloads may contain patient images and private notebook outputs.
+/google_drive/

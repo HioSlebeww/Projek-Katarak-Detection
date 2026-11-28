@@ -1,0 +1,3 @@
+# Install the local package and its runtime dependencies.
+# Compatible ranges live in pyproject.toml; this is not a frozen environment.
+-e .

@@ -1,0 +1,15 @@
+# All relative paths resolve from this file, not the shell working directory.
+data:
+  train_dir: data/train
+  valid_dir: data/valid
+features:
+  image_size: [128, 128] # width, height; OpenCV INTER_LINEAR
+  distances: [1]
+  angles: [0.0] # radians
+  levels: 256
+  properties: [contrast, correlation, energy, homogeneity]
+model:
+  n_estimators: 100
+  random_state: 42
+  n_jobs: -1
+output_dir: artifacts/baseline
