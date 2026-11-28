@@ -17,6 +17,8 @@
   (crop → 224 px → JPEG q75), sensitivity lintas sumber naik **69–81% → 97%**. Akurasi lintas
   sumber kini setara akurasi dalam satu sumber. Perbandingan 6 model dengan nested CV menunjukkan
   pilihan model hanya berpengaruh ±1 poin; **preprocessing yang menentukan** (lihat §5).
+- 🎯 **Test set terkunci (dibuka satu kali): akurasi 95,7% [92,4–98,6], sensitivity 97,1%,
+  ROC-AUC 0,998**, pada pasien yang belum pernah dilihat. Kesalahan tersebar antar sumber (§5.3).
 - 💡 **Tetap ada sinyal katarak yang nyata.** Dalam satu sumber saja (ODIR, kedua kelas tersedia), fitur GLCM yang
   diperkaya mencapai akurasi **99,0%**, karena katarak membuat foto fundus buram/berkabut, dan itu memang terukur oleh fitur tekstur.
 
@@ -164,6 +166,56 @@ test set terkunci: [`notebooks/colab_v2_final_test.ipynb`](../notebooks/colab_v2
 **Keterbatasan:** D hanya mencakup satu sumber campuran (ODIR, n = 334) dan ikut dipakai untuk
 memilih preprocessing/model, sehingga sedikit optimistis. Estimasi jujur = test set terkunci;
 validasi eksternal (dataset lain) tetap diperlukan.
+
+### 5.3 Evaluasi akhir: test set terkunci (dibuka satu kali) ✅
+
+Model final `configs/v2_final.yaml` dilatih di train (698), lalu diuji **satu kali** di test (140
+gambar, pasien yang tidak pernah muncul di train/valid). CI 95% = bootstrap per pasien.
+Laporan: [`reports/2026-11-28/v2_final/`](../reports/2026-11-28/v2_final/).
+
+| Metrik | Test | CI 95% |
+|---|---|---|
+| Akurasi | **95,7%** | 92,4–98,6 |
+| Sensitivity (katarak terdeteksi) | **97,1%** (67/69) | 92,1–100 |
+| Specificity (normal benar) | **94,4%** (67/71) | 88,6–98,7 |
+| ROC-AUC | **0,998** | 0,994–1,000 |
+| Precision / F1 | 94,4% / 95,7% | |
+
+| Sumber | Kelas | n | Akurasi |
+|---|---|---|---|
+| ODIR | katarak / normal | 33 / 23 | 100% / 95,7% |
+| EyePACS (DR-200) | normal | 48 | 93,8% |
+| Eye_Diseases_Classification (res. rendah) | katarak | 24 | 91,7% |
+| Fundus Dataset (2 seri) | katarak | 12 | 100% |
+
+**Interpretasi**
+
+1. **Angka akhir yang jujur: 95,7% akurasi, 97,1% sensitivity.** Angka ini mirip angka skripsi
+   (94,5%), tetapi kini diperoleh tanpa salinan, tanpa pasien bocor, dari pasien yang belum pernah
+   dilihat, dan dengan model yang terbukti tahan lintas sumber. Sensitivity juga lebih tinggi
+   (97,1% vs 94,0%).
+2. **Lebih rendah ±3 poin dari estimasi CV (98,4–98,6%), sesuai peringatan sebelumnya.**
+   Preprocessing/model dipilih memakai data dev, sehingga estimasi dev sedikit optimistis.
+   Selisih ini setara 4 kesalahan tambahan dan masih di dalam CI test. Inilah alasan test set
+   dikunci: angka yang dilaporkan adalah angka test, bukan angka CV.
+3. **Kesalahan tersebar, tidak terkumpul di satu sumber, dan berpindah tempat.** Sebelum
+   harmonisasi, sumber satu-kelas (EyePACS, resolusi rendah) selalu 100% benar karena sumber =
+   kelas, dan kesalahan menumpuk di ODIR. Sekarang ODIR hampir sempurna, dan kesalahan muncul di
+   sumber satu-kelas (3 FP EyePACS, 2 FN resolusi rendah). Ini konsisten dengan model yang **tidak
+   lagi memakai identitas sumber sebagai jalan pintas**.
+4. **AUC 0,998 tetapi akurasi 95,7%: masalahnya threshold, bukan ranking.** Hampir semua katarak
+   mendapat skor lebih tinggi daripada hampir semua normal, tetapi threshold default 0,5 tidak
+   optimal untuk distribusi test. Threshold **tidak** boleh disetel ulang memakai test. Perbaikan
+   yang benar adalah memilih threshold dari prediksi out-of-fold CV (mis. target sensitivity ≥ 98%)
+   dan memvalidasinya di data eksternal baru.
+5. **Fitur terpenting: dissimilarity GLCM** (jarak 1–3 piksel, ±87% importance). Fitur ini mengukur
+   perbedaan intensitas antar piksel bertetangga, yang turun saat lensa keruh membuat citra fundus
+   buram. Ini masuk akal secara klinis.
+
+**Gambar yang salah prediksi** (untuk ditinjau visual):
+`_193_6483689.jpg` & `_182_8895927.jpg` (katarak → normal, p = 0,38 / 0,10);
+`10419_left.jpeg`, `1021_right.jpeg`, `2437_left.jpeg` (EyePACS normal → katarak, p = 0,73–0,86);
+`478_right.jpg` (ODIR normal → katarak, p = 0,62).
 
 ## Catatan untuk pengguna AMDNet23 lainnya
 

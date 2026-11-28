@@ -23,7 +23,7 @@ sumber yang tidak pernah dilihat) adalah ujian paling jujur untuk generalisasi.
 | GLCM 42 fitur + RF | 98,0% | 98,6% | 99,0% | 84,4% / **76,0%** |
 | **v2: split per pasien + harmonisasi lintas sumber** (42 fitur + RF) | 98,6% | 98,4% | 98,5% | **98,5% / 97,4%** |
 | v2 final: RF ter-tuning (nested CV) | – | 98,6% bal. acc [97,6–99,3] | – | 99,0% bal. acc / 98,0% |
-| **Test set terkunci** (evaluasi akhir, satu kali) | *menunggu run* `notebooks/colab_v2_final_test.ipynb` | | | |
+| 🎯 **Test set terkunci** (140 gambar, pasien baru, dibuka satu kali) | **95,7%** [92,4–98,6] · sens. **97,1%** · spec. 94,4% · AUC **0,998** | | | |
 | CNN transfer learning + Grad-CAM | *Fase 3* | | | |
 
 > 🔎 **Cerita proyek dalam 3 langkah:**
@@ -34,7 +34,9 @@ sumber yang tidak pernah dilihat) adalah ujian paling jujur untuk generalisasi.
 >    semua sumber "terlihat" sama. Sensitivity lintas sumber naik **74–76% → 97%**.
 > 3. **Pemilihan model yang jujur:** 6 model dibandingkan dengan nested CV per pasien + CI
 >    bootstrap. Selisihnya hanya ±1 poin, jadi **preprocessing jauh lebih menentukan daripada
->    pilihan algoritma**. Test set tetap terkunci sampai evaluasi akhir.
+>    pilihan algoritma**. Test set dibuka **satu kali** di akhir: **95,7% akurasi, 97,1%
+>    sensitivity**. Angka ini mirip angka skripsi, tetapi kini bebas kebocoran dan tahan lintas
+>    sumber. Detail & keterbatasan: [Model Card](docs/MODEL_CARD.md).
 
 ## Pipeline
 
@@ -142,7 +144,8 @@ CI GitHub Actions menjalankan lint + test di Python 3.10 & 3.12 pada setiap push
 ## Roadmap
 
 Lihat [docs/ROADMAP.md](docs/ROADMAP.md). Ringkasnya: evaluasi yang ketat & audit bias →
-perbandingan model klasik → CNN transfer learning + Grad-CAM → demo web & model card.
+perbandingan model klasik ✅ (test terkunci, [Model Card](docs/MODEL_CARD.md)) → CNN transfer
+learning + Grad-CAM → demo web.
 
 ## Lisensi
 

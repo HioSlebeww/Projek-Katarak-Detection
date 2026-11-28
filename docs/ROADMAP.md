@@ -43,7 +43,7 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 - [x] Cache fitur (eksperimen berikutnya instan), ekstraksi paralel, gambar rusak dilewati dengan aman
 - [x] Test pytest + CI GitHub Actions (ruff + pytest, Python 3.10 & 3.12)
 
-### 🔄 Fase 2 — Evaluasi yang Ketat & Data-Centric (inti portofolio DS)
+### ✅ Fase 2 — Evaluasi yang Ketat & Data-Centric (inti selesai; sisa = opsional)
 **Hasil run pertama pada data asli → [docs/FINDINGS.md](FINDINGS.md)**
 
 - [x] Tool `katarak audit`: duplikat/leakage, statistik per kelas, **uji shortcut metadata**, sumber, pasien bocor
@@ -61,7 +61,9 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 - [x] `katarak compare`: 6 model, **nested CV per pasien**, CI 95% bootstrap per pasien, uji lintas
       sumber → semua dalam ±1 poin; RF dipertahankan + di-tuning → `configs/v2_final.yaml`
 - [x] Bootstrap CI + akurasi per sumber otomatis di `metrics.json` (valid/test)
-- [ ] 🔄 **Evaluasi akhir test set terkunci**: `notebooks/colab_v2_final_test.ipynb`
+- [x] **Evaluasi akhir test set terkunci** (sekali): akurasi 95,7% [92,4–98,6], sensitivity 97,1%,
+      AUC 0,998 → FINDINGS §5.3 + `docs/MODEL_CARD.md`
+- [ ] Threshold dari prediksi out-of-fold CV (target sensitivity), divalidasi di data eksternal baru
 - [ ] **Data tambahan**: ODIR-5K penuh sebagai data utama satu sumber; sumber lain = test eksternal
 - [ ] Ablation (catat di tabel, protokol C & D sebagai metrik utama):
   - [ ] ukuran gambar, level GLCM, jarak/sudut, agregasi
@@ -88,7 +90,7 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 - [ ] (Opsional) export ONNX & benchmark latency CPU
 
 ### ⬜ Fase 5 — Dokumentasi & Presentasi
-- [ ] `docs/MODEL_CARD.md`: data, metrik + CI, keterbatasan, risiko bias, *intended use*
+- [x] `docs/MODEL_CARD.md`: data, metrik + CI, keterbatasan, risiko bias, *intended use* (versi GLCM+RF)
 - [ ] README final: link demo, GIF, diagram, tabel hasil, contoh Grad-CAM, *Limitations*
 - [ ] Artikel LinkedIn/Medium: *"Akurasi 95% — tapi apakah modelnya benar-benar melihat katarak?"*
 - [ ] Pin repo di GitHub, update CV
@@ -97,12 +99,16 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 
 ## 3. Urutan Kerja Berikutnya (konkret)
 
-1. Jalankan `notebooks/colab_v2_final_test.ipynb` (*Run all*) → bagikan `katarak_results/v2_final`.
-   Ini **satu-satunya** kali test set dibuka. Hasilnya masuk README + model card apa adanya.
-2. Interpretabilitas fitur (SHAP/permutation importance) + galeri salah prediksi per sumber.
-3. Fase 3: CNN (EfficientNet/MobileNet) + Grad-CAM dengan manifest v2, harmonisasi, dan protokol
-   yang sama. Pertanyaan riset: apakah CNN lebih rawan shortcut sumber daripada GLCM?
-4. Fase 4–5: demo Gradio di Hugging Face Spaces + model card.
+Fase 2 selesai: model klasik final sudah dievaluasi di test set terkunci.
+
+1. **Interpretabilitas**: SHAP/permutation importance + tinjau visual 6 gambar yang salah prediksi.
+2. **Fase 3 — CNN + Grad-CAM** dengan manifest v2, harmonisasi, dan protokol A–E yang sama.
+   Pertanyaan riset: *apakah CNN lebih rawan shortcut sumber daripada GLCM, dan apakah harmonisasi
+   juga menolongnya?* Test set v2 sudah terpakai sekali, jadi untuk perbandingan CNN yang adil:
+   bandingkan di protokol B/C/D (dev), lalu laporkan CNN di test yang sama **sekali** dengan
+   catatan bahwa test sudah pernah dibuka untuk model klasik.
+3. **Validasi eksternal** (paling berharga): ODIR-5K penuh / dataset fundus lain sebagai test baru.
+4. Fase 4–5: demo Gradio di Hugging Face Spaces + update model card.
 
 ## 4. Skill yang Ditunjukkan ke Rekruter
 
@@ -123,7 +129,8 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 > leakage and patient leakage; showed the reported 94.5% accuracy dropped to 83% (sensitivity 74%)
 > under cross-source evaluation. Fixed it with patient-level re-splitting and cross-source image
 > harmonization, raising cross-source sensitivity to 97%; selected models via nested patient-grouped
-> CV with bootstrap CIs (6 models within ±1 pt → preprocessing mattered more than the algorithm),
+> CV with bootstrap CIs (6 models within ±1 pt → preprocessing mattered more than the algorithm);
+> final locked test set: 95.7% accuracy, 97.1% sensitivity, ROC-AUC 0.998 on unseen patients,
 > then compared GLCM-based classical models
 > with CNN transfer learning (PyTorch) using locked test-set evaluation, bootstrap CIs and
 > Grad-CAM; served the best model via FastAPI/Gradio on Hugging Face Spaces.
