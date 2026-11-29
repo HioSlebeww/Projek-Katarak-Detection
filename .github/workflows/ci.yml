@@ -36,9 +36,9 @@ jobs:
       - name: Install (torch CPU)
         run: |
           pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev,serve]"
+          pip install -e ".[dev,serve,export]"
       - name: Test deep + serving
-        run: pytest tests/test_deep.py tests/test_serving.py
+        run: pytest tests/test_deep.py tests/test_serving.py tests/test_export.py
 
   docker:
     runs-on: ubuntu-latest
