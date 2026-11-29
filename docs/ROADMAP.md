@@ -110,11 +110,16 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
       model tetap yakin pada gambar acak (gambar biru polos → "katarak" p = 0,98)
 - [x] Model diunduh dari URL + verifikasi SHA-256 (`KATARAK_MODEL_URL`/`_SHA256`), tidak di-commit
 - [x] Dockerfile (torch CPU, UID 1000, HEALTHCHECK) + metadata HF Space (`deploy/hf_space/`)
+- [x] **Demo statis GitHub Pages** (`web/`): ONNX Runtime Web (WASM), inferensi di browser, gambar
+      tidak dikirim ke server. Grad-CAM di dalam graph ONNX (Grad-CAM = CAM untuk GAP + Linear,
+      paritas 4×10⁻⁵). Preprocessing di-port ke JS dan diuji identik dengan OpenCV. Uji end-to-end
+      di Chromium cocok dengan Python (selisih < 0,001). Workflow `pages.yml`
 - [x] CI: job test CNN/serving (torch CPU) + build & smoke test Docker
 - [x] Benchmark latency CPU GLCM vs CNN → `katarak benchmark`, tabel di Fase 3 & DEPLOY.md
-- [ ] **Rilis `model.pt`** (GitHub Release/HF Hub) & **deploy Space**: butuh keputusan lisensi
-      AMDNet23 (bobot = turunan data training) dan akun HF pemilik repo
-- [ ] (Opsional) export ONNX/kuantisasi INT8 & bandingkan latency
+- [x] Export ONNX (`katarak export-onnx`), model + Grad-CAM, paritas dicek otomatis
+- [ ] **Rilis `model.pt`** (GitHub Release) + aktifkan Pages / deploy Space: butuh keputusan
+      lisensi AMDNet23 (bobot = turunan data training)
+- [ ] (Opsional) kuantisasi INT8 (model web 16,6 MB → ±4 MB) & bandingkan akurasi/latency
 
 ### ⬜ Fase 5 — Dokumentasi & Presentasi
 - [x] `docs/MODEL_CARD.md`: data, metrik + CI, keterbatasan, risiko bias, *intended use* (versi GLCM+RF)
@@ -127,8 +132,8 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 ## 3. Urutan Kerja Berikutnya (konkret)
 
 1. ✅ Fase 3 selesai: CNN dipilih di data dev (aturan pra-registrasi), test dibuka sekali (140/140).
-2. 🔄 Fase 4: API + demo + Docker + benchmark selesai. Tersisa rilis `model.pt` dan deploy ke HF
-   Spaces (langkah pemilik repo, lihat [DEPLOY.md §4](DEPLOY.md)).
+2. 🔄 Fase 4: API + demo Gradio + Docker + benchmark + demo statis GitHub Pages selesai. Tersisa
+   rilis `model.pt` dan mengaktifkan Pages (lihat [DEPLOY.md §4](DEPLOY.md)).
 3. **Langkah ilmiah paling bernilai:** validasi eksternal pada dataset fundus lain (kamera berbeda,
    lisensi jelas). Ini menjawab keterbatasan utama, karena test sekarang berasal dari sumber yang sama.
 4. Opsional: kalibrasi probabilitas (output CNN sangat yakin), artikel LinkedIn/Medium.

@@ -11,6 +11,10 @@ Klasifikasi **normal vs katarak** dari citra fundus retina
 
 > ⚠️ **Disclaimer:** proyek ini untuk edukasi/riset, **bukan alat diagnosis medis**.
 
+**🌐 Demo:** model + Grad-CAM berjalan **langsung di browser** (ONNX Runtime Web), dan gambar tidak
+dikirim ke server. Setelah GitHub Pages diaktifkan, alamatnya
+`https://hioslebeww.github.io/Projek-Katarak-Detection/` (cara deploy: [DEPLOY §4](docs/DEPLOY.md)).
+
 ## Hasil
 
 Dataset ternyata **terkonfundasi sumber**, jadi setiap model dievaluasi dengan beberapa protokol
@@ -48,7 +52,9 @@ sumber yang tidak pernah dilihat) adalah ujian paling jujur untuk generalisasi.
 > 5. **Serving:** `katarak serve` menjalankan REST API (FastAPI) + demo Gradio dengan Grad-CAM,
 >    pemeriksaan input, dan Docker CPU. Latency **152 ms/gambar** di 2 vCPU (GLCM: 82 ms). Model
 >    tetap "yakin" pada gambar acak, jadi API memberi peringatan bila input tidak tampak seperti
->    fundus ([DEPLOY](docs/DEPLOY.md)).
+>    fundus. Versi **statis untuk GitHub Pages** menjalankan model di browser: Grad-CAM dihitung
+>    di dalam graph ONNX (untuk EfficientNet, Grad-CAM = CAM), dan preprocessing di-port ke
+>    JavaScript serta diuji identik dengan OpenCV ([DEPLOY](docs/DEPLOY.md)).
 
 ## Pipeline
 
@@ -90,6 +96,7 @@ katarak cnn-evaluate -m artifacts/v3_cnn_masked/model.pt --split test --eval-tes
 # Fase 4: demo web + REST API (pip install -e ".[serve]") → docs/DEPLOY.md
 katarak serve --model artifacts/v3_cnn_masked/model.pt     # http://localhost:7860 · /docs
 katarak benchmark --cnn artifacts/v3_cnn_masked/model.pt --glcm artifacts/v2_final/model.joblib
+./scripts/build_web.sh artifacts/v3_cnn_masked/model.pt    # demo statis (browser) → _site/
 katarak predict -m artifacts/baseline_glcm_rf/model.joblib path/ke/gambar.jpg
 katarak evaluate -m artifacts/baseline_glcm_rf/model.joblib -d data/raw/valid
 ```
@@ -150,6 +157,8 @@ src/katarak/        package: data, preprocessing, features, models, train, infer
 src/katarak/deep/   Fase 3: data, models, engine (training), gradcam, experiment, predictor
 src/katarak/serving/ Fase 4: REST API (FastAPI), demo Gradio, unduh model + verifikasi SHA
 Dockerfile          image CPU untuk API + demo (kompatibel HF Spaces) → docs/DEPLOY.md
+web/                demo statis GitHub Pages: ONNX Runtime Web + preprocessing JavaScript
+scripts/            build_web.sh (ekspor ONNX + vendor runtime → _site/)
 tests/              unit & integration test (dataset sintetis, tanpa data asli)
 docs/FINDINGS.md    analisis bias dataset & evaluasi terkontrol
 docs/ROADMAP.md     rencana pengembangan
@@ -173,7 +182,7 @@ CPU, serta build dan smoke test image Docker pada setiap push/PR.
 Lihat [docs/ROADMAP.md](docs/ROADMAP.md). Ringkasnya: evaluasi yang ketat & audit bias →
 perbandingan model klasik ✅ (test terkunci, [Model Card](docs/MODEL_CARD.md)) → CNN transfer
 learning + Grad-CAM ✅ ([Model Card CNN](docs/MODEL_CARD_CNN.md)) → demo web + REST API ✅
-([DEPLOY](docs/DEPLOY.md)).
+([DEPLOY](docs/DEPLOY.md); termasuk demo statis di browser untuk GitHub Pages).
 
 ## Lisensi
 

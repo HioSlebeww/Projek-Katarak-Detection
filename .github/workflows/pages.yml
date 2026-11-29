@@ -1,0 +1,65 @@
+name: Demo (GitHub Pages)
+
+# Membangun demo statis (model ONNX + Grad-CAM, berjalan di browser) dan men-deploy ke Pages.
+# Prasyarat sekali saja (lihat docs/DEPLOY.md §4):
+#   1. Settings → Pages → Source: "GitHub Actions"
+#   2. model.pt tersedia sebagai aset GitHub Release (default di bawah) atau set repository
+#      variables KATARAK_MODEL_URL + KATARAK_MODEL_SHA256.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "scripts/build_web.sh"
+      - "src/katarak/deep/**"
+      - ".github/workflows/pages.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  KATARAK_MODEL_URL: ${{ vars.KATARAK_MODEL_URL || 'https://github.com/HioSlebeww/Projek-Katarak-Detection/releases/download/model-v3-cnn-masked/model.pt' }}
+  KATARAK_MODEL_SHA256: ${{ vars.KATARAK_MODEL_SHA256 || '61f89bf41ec9fcf7063629e9698d6f4339394564ef32a38a9f0ce52477a96dbc' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install (torch CPU + ONNX)
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev,export]"
+      - name: Test paritas preprocessing JavaScript vs OpenCV
+        run: pytest tests/test_web.py
+      - name: Build (ekspor ONNX + cek paritas, vendor ONNX Runtime Web)
+        run: ./scripts/build_web.sh
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

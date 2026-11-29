@@ -2,7 +2,8 @@
 
 Perintah: train, evaluate, predict, audit, make-splits, bias-report, compare,
 cnn-train, cnn-evaluate, cnn-protocols, gradcam (Fase 3, butuh `pip install -e ".[deep]"`),
-rim-audit, serve, benchmark (Fase 4, butuh `pip install -e ".[serve]"`).
+rim-audit, serve, benchmark (Fase 4, butuh `pip install -e ".[serve]"`),
+export-onnx (demo statis di browser, butuh `pip install -e ".[export]"`).
 """
 
 from __future__ import annotations
@@ -171,6 +172,15 @@ def _cmd_benchmark(args: argparse.Namespace) -> None:
     print(json.dumps(res, indent=2))
 
 
+def _cmd_export_onnx(args: argparse.Namespace) -> None:
+    from .deep.export import export_onnx
+    from .serving.model_store import resolve_model
+
+    meta = export_onnx(resolve_model(args.model), args.output, opset=args.opset)
+    print(json.dumps({k: meta[k] for k in ("experiment", "onnx_bytes", "onnx_sha256", "parity")},
+                     indent=2))
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="katarak", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -299,6 +309,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--threads", type=int, help="torch.set_num_threads")
     p.add_argument("--output", "-o", help="Simpan JSON")
     p.set_defaults(func=_cmd_benchmark)
+
+    p = sub.add_parser("export-onnx", help="Ekspor CNN + Grad-CAM ke ONNX untuk demo di browser")
+    p.add_argument("--model", "-m", help="model.pt (default: KATARAK_MODEL_* / artifacts)")
+    p.add_argument("--output", "-o", default="web/model", help="Folder output (model.onnx/json)")
+    p.add_argument("--opset", type=int, default=18)
+    p.set_defaults(func=_cmd_export_onnx)
     return parser
 
 

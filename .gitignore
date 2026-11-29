@@ -20,3 +20,8 @@ mlruns/
 # Lain-lain
 .DS_Store
 .env
+
+# Demo statis: dibangun oleh scripts/build_web.sh (model & runtime tidak di-commit)
+web/model/
+web/vendor/
+_site/

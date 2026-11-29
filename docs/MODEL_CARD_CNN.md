@@ -95,6 +95,7 @@ tidak turun > 1 poin **dan** sinyal shortcut turun (probe AUC sumber normal 0,95
 | Serving | `katarak serve`: FastAPI `/predict`, `/health`, `/model` + demo Gradio, Docker CPU |
 | Latency CPU (2 vCPU, 1 thread) | p50 152 ms, p95 189 ms; dengan Grad-CAM 255 ms; load 1,3 s |
 | Ambang | 0,5 (tidak di-tuning di test); demo menandai 0,2–0,8 sebagai "tidak yakin" |
+| Browser (GitHub Pages) | ONNX 16,6 MB (prob + Grad-CAM dalam graph), ONNX Runtime Web WASM ±90–150 ms |
 
 ## Reproduksi
 

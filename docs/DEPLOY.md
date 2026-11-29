@@ -1,8 +1,12 @@
 # Serving & Deploy (Fase 4)
 
-Satu proses menyajikan **demo web** (Gradio, di `/`) dan **REST API** (FastAPI): `GET /health`,
-`GET /model`, `POST /predict`, dokumentasi Swagger di `/docs`. Model yang dipakai adalah CNN
-`v3_cnn_masked` ([Model Card](MODEL_CARD_CNN.md)).
+Dua cara menyajikan model:
+- **Demo statis di GitHub Pages** (§4): model + Grad-CAM berjalan *di browser* (ONNX Runtime Web),
+  tanpa server.
+- **Server Python** (§1–3, §5): satu proses menyajikan **demo web** (Gradio, di `/`) dan
+  **REST API** (FastAPI): `GET /health`, `GET /model`, `POST /predict`, Swagger di `/docs`.
+
+Keduanya memakai CNN `v3_cnn_masked` ([Model Card](MODEL_CARD_CNN.md)).
 
 > ⚠️ Bukan alat diagnosis medis. Setiap respons API dan halaman demo menyertakan disclaimer.
 
@@ -88,7 +92,62 @@ Image memakai torch **CPU-only** dan berjalan sebagai UID 1000 (syarat HF Spaces
 `HEALTHCHECK` ke `/health`. CI (`.github/workflows/ci.yml`, job `docker`) membuild image dan
 menjalankan smoke test.
 
-## 4. Hugging Face Spaces (Docker Space)
+## 4. GitHub Pages: demo statis, model berjalan di browser
+
+GitHub Pages hanya menyajikan file statis, jadi server Python (FastAPI/Gradio) tidak bisa
+berjalan di sana. Solusinya: **inferensi dipindah ke browser pengunjung** dengan ONNX Runtime Web
+(WebAssembly). Tidak ada server inferensi, biaya nol, dan **gambar tidak pernah meninggalkan
+perangkat pengguna**.
+
+```
+model.pt ──katarak export-onnx──► model.onnx (prob + Grad-CAM di dalam graph) + model.json
+web/js/preprocess.js  (port preprocessing OpenCV → JS, diuji identik)
+ONNX Runtime Web (WASM, di-vendor dari npm)  ──►  _site/  ──►  GitHub Pages
+```
+
+**Grad-CAM tanpa backprop.** Runtime browser hanya menjalankan forward. Untuk EfficientNet,
+feature map terakhir langsung masuk *global average pooling* lalu satu `Linear`. Akibatnya
+gradien logit terhadap feature map konstan (`w_k / HW`) dan Grad-CAM = CAM `ReLU(Σ w_k·A_k)`.
+CAM ini dihitung di dalam graph ONNX (`katarak/deep/export.py`). Saat ekspor, paritasnya
+dicek otomatis terhadap Grad-CAM berbasis gradien: selisih maks. 4×10⁻⁵.
+
+**Verifikasi** (model `v3_cnn_masked`):
+
+| Cek | Hasil |
+|---|---|
+| Preprocessing JS vs OpenCV (5 ukuran/bentuk gambar, `tests/test_web.py`) | identik; maks. selisih 1 level pada < 0,01% piksel |
+| `fundus_check` JS vs Python | identik (teks peringatan & statistik) |
+| ONNX vs PyTorch, probabilitas | selisih ≤ 2×10⁻⁷ |
+| Chromium headless, end-to-end (termasuk JPEG q75 via `<canvas>`) | p = 0,302 / 0,995 / 0,525 / 0,223 vs Python 0,3022 / 0,9946 / 0,5251 / 0,2229 |
+| Latensi di browser (WASM, 1 thread) | model + Grad-CAM ±90–150 ms; unduh model 16,6 MB sekali (lalu di-cache) |
+
+**Build lokal:**
+
+```bash
+pip install -e ".[export]"                       # torch + onnx + onnxruntime
+./scripts/build_web.sh artifacts/v3_cnn_masked/model.pt   # → _site/ (±31 MB)
+python -m http.server 8000 --directory _site     # buka http://localhost:8000
+```
+
+**Deploy (sekali saja):**
+1. Rilis `model.pt` sebagai aset GitHub Release dengan tag `model-v3-cnn-masked`:
+   `gh release create model-v3-cnn-masked artifacts/v3_cnn_masked/model.pt --title "Model v3_cnn_masked"`.
+   Bisa juga URL lain, diset di *Settings → Secrets and variables → Actions → Variables*:
+   `KATARAK_MODEL_URL` + `KATARAK_MODEL_SHA256`.
+2. *Settings → Pages → Build and deployment → Source: **GitHub Actions***.
+3. Merge ke `main`, atau jalankan workflow **Demo (GitHub Pages)** secara manual. Workflow
+   `.github/workflows/pages.yml` menjalankan test paritas JS, mengunduh model (SHA-256
+   diverifikasi), mengekspor ONNX, lalu men-deploy. Demo tersedia di
+   `https://hioslebeww.github.io/Projek-Katarak-Detection/`.
+
+**Batasan dibanding server:**
+- Pengunjung mengunduh ±31 MB pada kunjungan pertama (model + runtime WASM).
+- Tanpa header COOP/COEP (tidak bisa diatur di Pages), WASM berjalan 1 thread.
+- Encoder JPEG browser sedikit berbeda dari OpenCV, tetapi dampaknya pada probabilitas < 0,001
+  pada uji di atas.
+- **Bobot model menjadi publik** (bisa diunduh siapa pun), sama seperti rilis model mana pun.
+
+## 5. Hugging Face Spaces (Docker Space)
 
 1. Buat Space baru → SDK **Docker** → hardware *CPU basic* (gratis).
 2. Push isi repo ini ke repo Space, dengan `deploy/hf_space/README.md` sebagai `README.md` di
@@ -102,7 +161,7 @@ menjalankan smoke test.
 > 🔒 Sebelum mempublikasikan bobot model, perhatikan bahwa lisensi AMDNet23 belum terverifikasi.
 > Bobot adalah turunan dari data training. Jangan menambahkan contoh gambar dataset ke demo.
 
-## 5. Latensi CPU
+## 6. Latensi CPU
 
 `katarak benchmark --cnn artifacts/v3_cnn_masked/model.pt --glcm artifacts/v2_final/model.joblib`
 
