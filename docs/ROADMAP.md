@@ -100,7 +100,7 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
   | GLCM 42 fitur + RF (`v2_final`) | 95,7% | 97,1% | 94,4% | 0,998 | 0,4 MB | 82 ms |
   | EfficientNet-B0 + masker (`v3_cnn_masked`) | 100% | 100% | 100% | 1,000 | 16,3 MB | 152 ms (255 ms + Grad-CAM) |
 
-### 🔄 Fase 4 — Serving Minimal (bukti produksi, gaya MLE) → [`DEPLOY.md`](DEPLOY.md)
+### ✅ Fase 4 — Serving Minimal (bukti produksi, gaya MLE) → [`DEPLOY.md`](DEPLOY.md)
 - [x] FastAPI `POST /predict` (+ Grad-CAM opsional), `GET /health`, `GET /model`, Swagger `/docs`;
       validasi upload (400/413/415), 503 jika model belum ada → `katarak serve`
 - [x] `CNNPredictor`: preprocessing dibaca dari bundle `model.pt` (diuji identik dengan jalur training)
@@ -117,26 +117,30 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 - [x] CI: job test CNN/serving (torch CPU) + build & smoke test Docker
 - [x] Benchmark latency CPU GLCM vs CNN → `katarak benchmark`, tabel di Fase 3 & DEPLOY.md
 - [x] Export ONNX (`katarak export-onnx`), model + Grad-CAM, paritas dicek otomatis
-- [ ] **Rilis `model.pt`** (GitHub Release) + aktifkan Pages / deploy Space: butuh keputusan
-      lisensi AMDNet23 (bobot = turunan data training)
+- [x] **Rilis `model.pt`** (GitHub Release `model-v3-cnn-masked`, dibuat otomatis oleh workflow dengan
+      verifikasi SHA-256) + **Pages aktif**: https://hioslebeww.github.io/Projek-Katarak-Detection/
+- [ ] (Opsional) deploy Hugging Face Space (API + Gradio), lihat DEPLOY §5
 - [ ] (Opsional) kuantisasi INT8 (model web 16,6 MB → ±4 MB) & bandingkan akurasi/latency
 
-### ⬜ Fase 5 — Dokumentasi & Presentasi
+### ✅ Fase 5 — Dokumentasi & Presentasi
 - [x] `docs/MODEL_CARD.md`: data, metrik + CI, keterbatasan, risiko bias, *intended use* (versi GLCM+RF)
-- [ ] README final: link demo, GIF, diagram, tabel hasil, contoh Grad-CAM, *Limitations*
-- [ ] Artikel LinkedIn/Medium: *"Akurasi 95% — tapi apakah modelnya benar-benar melihat katarak?"*
-- [ ] Pin repo di GitHub, update CV
+- [x] README final: link demo, GIF demo, diagram arsitektur (Mermaid), grafik hasil, analisis
+      Grad-CAM/shortcut, *Keterbatasan*, ringkasan bahasa Inggris. Grafik dibuat ulang dari
+      `reports/` lewat `scripts/make_figures.py` (tanpa foto pasien, diuji di CI)
+- [x] [`PORTFOLIO.md`](PORTFOLIO.md): poin CV (EN/ID), post LinkedIn (ID/EN), draf artikel
+      *"Akurasi 95%, tapi apakah modelnya benar-benar melihat katarak?"*, bahan wawancara
+- [ ] Pin repo di GitHub, isi *About*/topics, update CV & LinkedIn (checklist di PORTFOLIO.md §5)
 
 ---
 
 ## 3. Urutan Kerja Berikutnya (konkret)
 
-1. ✅ Fase 3 selesai: CNN dipilih di data dev (aturan pra-registrasi), test dibuka sekali (140/140).
-2. 🔄 Fase 4: API + demo Gradio + Docker + benchmark + demo statis GitHub Pages selesai. Tersisa
-   rilis `model.pt` dan mengaktifkan Pages (lihat [DEPLOY.md §4](DEPLOY.md)).
-3. **Langkah ilmiah paling bernilai:** validasi eksternal pada dataset fundus lain (kamera berbeda,
+1. ✅ Fase 0–5 selesai: pipeline, evaluasi bebas bias, CNN + Grad-CAM, serving, demo online
+   (https://hioslebeww.github.io/Projek-Katarak-Detection/), README & bahan portofolio.
+2. **Langkah ilmiah paling bernilai:** validasi eksternal pada dataset fundus lain (kamera berbeda,
    lisensi jelas). Ini menjawab keterbatasan utama, karena test sekarang berasal dari sumber yang sama.
-4. Opsional: kalibrasi probabilitas (output CNN sangat yakin), artikel LinkedIn/Medium.
+3. Opsional: kalibrasi probabilitas (output CNN sangat yakin), kuantisasi INT8 model web, deploy
+   HF Space, deteksi OOD yang lebih baik daripada heuristik.
 
 ## 4. Skill yang Ditunjukkan ke Rekruter
 
@@ -151,6 +155,8 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 
 ## 5. Contoh Poin CV
 
+Versi yang lebih ringkas (EN/ID) + post LinkedIn + draf artikel: [PORTFOLIO.md](PORTFOLIO.md).
+
 > **Cataract Detection from Fundus Images** — Refactored a thesis notebook into a tested,
 > config-driven ML package (Python, scikit-learn, OpenCV, CI). Built a dataset audit tool that
 > revealed source confounding (class predictable at 93.7% from file metadata alone), duplicate
@@ -161,6 +167,6 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 > final locked test set: 95.7% accuracy, 97.1% sensitivity, ROC-AUC 0.998 on unseen patients.
 > Fine-tuned EfficientNet-B0 (PyTorch) reached 100% cross-source accuracy; used Grad-CAM to form a
 > shortcut hypothesis (camera-mask notch), tested it with a dataset audit and a pre-registered
-> ablation (circle masking cut source information in embeddings, probe AUC 0.96→0.92, at no
+> ablation (circle masking cut source information in embeddings, source-probe AUC 0.956→0.920, at no
 > accuracy cost); locked test 140/140 (exact 95% CI ≥ 97.4%), fixing all 6 classical-model errors;
 > documented limits (same-source test, no external validation) in model cards.

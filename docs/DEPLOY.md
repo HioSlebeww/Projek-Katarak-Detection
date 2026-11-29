@@ -94,6 +94,9 @@ menjalankan smoke test.
 
 ## 4. GitHub Pages: demo statis, model berjalan di browser
 
+**Status: online** di https://hioslebeww.github.io/Projek-Katarak-Detection/ (model dari rilis
+[`model-v3-cnn-masked`](https://github.com/HioSlebeww/Projek-Katarak-Detection/releases/tag/model-v3-cnn-masked)).
+
 GitHub Pages hanya menyajikan file statis, jadi server Python (FastAPI/Gradio) tidak bisa
 berjalan di sana. Solusinya: **inferensi dipindah ke browser pengunjung** dengan ONNX Runtime Web
 (WebAssembly). Tidak ada server inferensi, biaya nol, dan **gambar tidak pernah meninggalkan
