@@ -1,0 +1,32 @@
+# v3 · CNN transfer learning (EfficientNet-B0, bobot ImageNet) — TANPA harmonisasi (crop + resize saja).
+# Pasangan raw vs harmonized menjawab: apakah CNN juga memakai shortcut sumber, dan apakah
+# harmonisasi menolongnya? Jalankan: katarak cnn-train / cnn-protocols / gradcam (lihat notebook v3).
+experiment_name: v3_cnn_raw
+seed: 42
+
+data:
+  root: data/raw
+  manifest: data/splits/v2.csv
+  classes: [normal, cataract]
+
+preprocessing:
+  image_size: 224
+  crop_fundus: true
+
+deep:
+  arch: efficientnet_b0
+  pretrained: true
+  epochs: 25
+  batch_size: 32
+  lr: 0.0003
+  weight_decay: 0.0001
+  freeze_epochs: 1
+  patience: 6
+  early_stop_frac: 0.15
+  augment: true
+  dropout: 0.2
+
+evaluation:
+  report_test: false
+
+output_dir: artifacts

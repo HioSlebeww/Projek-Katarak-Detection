@@ -1,0 +1,37 @@
+# Reproduksi PERSIS pipeline skripsi (notebook Colab):
+# resize 128x128 -> grayscale -> GLCM (d=1, sudut 0°, 256 level) -> 4 fitur -> Random Forest.
+# Hasil skripsi pada valid set: akurasi 94,53%, F1 94,47%.
+experiment_name: baseline_glcm_rf
+seed: 42
+
+data:
+  root: data/raw
+  train_dir: train
+  valid_dir: valid
+  test_dir: null          # isi "test" jika punya test set terpisah
+  classes: [normal, cataract]   # indeks 0 = normal, 1 = cataract (kelas positif)
+
+preprocessing:
+  image_size: 128
+  crop_fundus: false      # potong area hitam di luar retina
+  clahe: false            # perataan kontras lokal
+
+features:
+  distances: [1]
+  angles: [0]             # derajat
+  levels: 256
+  properties: [contrast, correlation, energy, homogeneity]
+  aggregate: none         # none | mean | mean_range
+
+model:
+  name: random_forest
+  scale: false
+  params:
+    n_estimators: 100
+    random_state: 42
+
+evaluation:
+  cv_folds: 5             # stratified k-fold di data train (0 = nonaktif)
+  group_by_patient: true  # CV per pasien (lihat src/katarak/sources.py)
+
+output_dir: artifacts

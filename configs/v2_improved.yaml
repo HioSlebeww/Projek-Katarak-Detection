@@ -1,0 +1,31 @@
+# v2 · fitur GLCM diperkaya (42 fitur) TANPA harmonisasi.
+experiment_name: v2_improved
+seed: 42
+
+data:
+  root: data/raw
+  manifest: data/splits/v2.csv
+  classes: [normal, cataract]
+
+preprocessing:
+  image_size: 256
+  crop_fundus: true
+  clahe: true
+
+features:
+  distances: [1, 2, 3]
+  angles: [0, 45, 90, 135]
+  levels: 64
+  properties: [contrast, dissimilarity, homogeneity, energy, correlation, ASM, entropy]
+  aggregate: mean_range
+
+model:
+  name: random_forest
+  params: {n_estimators: 300, min_samples_leaf: 2, n_jobs: -1, random_state: 42}
+
+evaluation:
+  cv_folds: 5
+  group_by_patient: true
+  report_test: false
+
+output_dir: artifacts

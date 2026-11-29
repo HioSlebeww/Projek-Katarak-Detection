@@ -1,0 +1,43 @@
+{
+  "image": {
+    "path": "fundus.jpg",
+    "shape": [
+      1024,
+      1024,
+      3
+    ]
+  },
+  "cpu": "x86_64",
+  "cpu_count": 2,
+  "models": {
+    "glcm_rf": {
+      "file_mb": 0.4,
+      "load_ms": 123.1,
+      "predict": {
+        "n": 30,
+        "p50_ms": 81.9,
+        "p95_ms": 83.2,
+        "mean_ms": 79.7
+      }
+    },
+    "cnn": {
+      "arch": "efficientnet_b0",
+      "parameters": 4008829,
+      "file_mb": 16.32,
+      "load_ms": 1264.3,
+      "torch_threads": 1,
+      "predict": {
+        "n": 30,
+        "p50_ms": 151.7,
+        "p95_ms": 189.3,
+        "mean_ms": 155.9
+      },
+      "predict_gradcam": {
+        "n": 10,
+        "p50_ms": 254.6,
+        "p95_ms": 258.5,
+        "mean_ms": 254.9
+      }
+    }
+  }
+}

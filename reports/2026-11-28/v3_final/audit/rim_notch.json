@@ -1,0 +1,66 @@
+{
+  "splits": [
+    "train",
+    "valid"
+  ],
+  "threshold": 0.05,
+  "n": 838,
+  "n_unreadable": 0,
+  "notch_rate_by_class": {
+    "cataract": 0.3985,
+    "normal": 0.2727
+  },
+  "label_auc_all": 0.5493,
+  "label_auc_within_odir": 0.6244,
+  "by_source_class": [
+    {
+      "source": "cataract_series",
+      "class_name": "cataract",
+      "n": 30,
+      "notch_rate": 0.3333,
+      "score_median": 0.0417
+    },
+    {
+      "source": "eyepacs",
+      "class_name": "normal",
+      "n": 289,
+      "notch_rate": 0.3945,
+      "score_median": 0.0344
+    },
+    {
+      "source": "img_series",
+      "class_name": "cataract",
+      "n": 38,
+      "notch_rate": 0.3421,
+      "score_median": 0.0417
+    },
+    {
+      "source": "lowres_cataract",
+      "class_name": "cataract",
+      "n": 145,
+      "notch_rate": 0.9517,
+      "score_median": 0.0699
+    },
+    {
+      "source": "odir",
+      "class_name": "cataract",
+      "n": 196,
+      "notch_rate": 0.0102,
+      "score_median": 0.0128
+    },
+    {
+      "source": "odir",
+      "class_name": "normal",
+      "n": 138,
+      "notch_rate": 0.0145,
+      "score_median": 0.0093
+    },
+    {
+      "source": "other",
+      "class_name": "normal",
+      "n": 2,
+      "notch_rate": 0.5,
+      "score_median": 0.0344
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Deteksi Katarak dari Foto Fundus — demo di browser</title>
+  <meta name="description" content="EfficientNet-B0 + Grad-CAM untuk klasifikasi normal vs katarak dari foto fundus retina. Berjalan sepenuhnya di browser (ONNX Runtime Web); gambar tidak dikirim ke server.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👁️</text></svg>">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="wrap">
+      <h1>👁️ Deteksi Katarak dari Foto Fundus</h1>
+      <p class="lead">
+        EfficientNet-B0 + Grad-CAM, dievaluasi dengan protokol bebas kebocoran.
+        Test terkunci <b>140/140</b> (CI 95% exact ≥ 97,4%), lintas sumber <b>100%</b>.
+      </p>
+      <p class="badges">
+        <span class="badge">🔒 Gambar diproses <b>di perangkat Anda</b>, tidak diunggah ke server</span>
+        <span class="badge" id="runtime-badge">⏳ Memuat model…</span>
+      </p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="disclaimer" role="note">
+      ⚠️ <b>Bukan alat diagnosis medis.</b> Model riset/portofolio, dilatih pada satu dataset publik
+      (AMDNet23) dan belum divalidasi secara klinis maupun pada dataset eksternal. Konsultasikan ke
+      dokter mata untuk pemeriksaan.
+    </div>
+
+    <section class="grid">
+      <div class="card">
+        <h2>1. Pilih foto fundus retina</h2>
+        <label id="drop" class="drop" tabindex="0">
+          <input id="file" type="file" accept="image/*" hidden>
+          <span class="drop-icon">📷</span>
+          <span><b>Klik untuk memilih</b>, seret gambar ke sini, atau tempel (Ctrl+V)</span>
+          <small>Foto fundus (retina), bukan foto mata dari luar · JPG/PNG</small>
+        </label>
+        <div class="examples">
+          <span>Coba contoh:</span>
+          <button type="button" class="ghost" data-example="examples/fundus_sintetis.jpg">Fundus sintetis</button>
+          <button type="button" class="ghost" data-example="examples/bukan_fundus.jpg">Bukan fundus</button>
+        </div>
+        <p class="muted small">Contoh di atas adalah gambar <b>buatan</b> (bukan foto pasien), sengaja
+          dipilih karena lisensi dataset belum jelas sehingga fotonya tidak dipublikasikan ulang. Contoh "bukan fundus"
+          memperlihatkan bahwa model tetap memberi jawaban yakin, karena itu ada pemeriksaan input.</p>
+        <div id="load" class="progress" hidden><div id="load-bar"></div></div>
+        <p id="status" class="muted small" aria-live="polite"></p>
+      </div>
+
+      <div class="card" id="result-card">
+        <h2>2. Hasil</h2>
+        <div id="empty" class="muted">Belum ada gambar.</div>
+        <div id="result" hidden>
+          <div id="verdict" class="verdict"></div>
+          <div class="bar" aria-hidden="true">
+            <div id="bar-fill"></div><div class="bar-threshold" title="threshold 0,5"></div>
+          </div>
+          <div class="bar-legend"><span>normal</span><span>threshold 0,5</span><span>katarak</span></div>
+          <p id="uncertain" class="note warn" hidden>🟡 <b>Model ragu-ragu</b>: probabilitas dekat threshold.</p>
+          <div id="warnings" class="note danger" hidden></div>
+          <div class="images">
+            <figure><canvas id="cv-input" width="224" height="224"></canvas>
+              <figcaption>Input model (setelah crop, masker, harmonisasi)</figcaption></figure>
+            <figure><canvas id="cv-cam" width="224" height="224"></canvas>
+              <figcaption>Grad-CAM (area yang paling memengaruhi keputusan)</figcaption></figure>
+          </div>
+          <p id="timing" class="muted small"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Cara membaca Grad-CAM</h2>
+      <p>Warna merah = area yang paling memengaruhi keputusan.</p>
+      <ul>
+        <li>Prediksi <b>normal</b>: perhatian biasanya di <b>diskus optik, makula, dan pembuluh
+          darah</b> (struktur retina yang terlihat tajam).</li>
+        <li>Prediksi <b>katarak</b>: perhatian <b>menyebar</b>, karena bukti katarak bersifat global
+          (seluruh foto berkabut). Peta ini <b>tidak</b> menunjukkan "lokasi katarak". Katarak ada di
+          lensa, bukan di retina.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Tentang model</h2>
+      <table class="info">
+        <tbody id="model-info"><tr><td colspan="2" class="muted">Memuat…</td></tr></tbody>
+      </table>
+      <p class="small muted">Cara kerja halaman ini: preprocessing (crop ROI → masker lingkaran → resize
+        224 px → JPEG q75) di-port ke JavaScript dan diuji identik dengan OpenCV. Model diekspor ke
+        ONNX dengan Grad-CAM di dalam graph (untuk EfficientNet, Grad-CAM pada feature map terakhir =
+        CAM, sehingga tidak perlu backprop), lalu dijalankan oleh ONNX Runtime Web (WebAssembly).</p>
+    </section>
+  </main>
+
+  <footer class="wrap muted small">
+    <a href="https://github.com/HioSlebeww/Projek-Katarak-Detection">Kode &amp; laporan</a> ·
+    <a href="https://github.com/HioSlebeww/Projek-Katarak-Detection/blob/main/docs/MODEL_CARD_CNN.md">Model Card</a> ·
+    <a href="https://github.com/HioSlebeww/Projek-Katarak-Detection/blob/main/docs/FINDINGS.md">Temuan (audit bias)</a>
+    · © HioSlebeww · MIT
+  </footer>
+
+  <script src="vendor/ort/ort.wasm.min.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
