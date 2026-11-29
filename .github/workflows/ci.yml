@@ -48,8 +48,8 @@ jobs:
         run: docker build -t katarak .
       - name: Smoke test (tanpa model → /docs 200, /health 503)
         run: |
-          docker run -d --name k -p 7860:7860 --entrypoint katarak katarak serve --port 7860
+          docker run -d --name katarak-smoke -p 7860:7860 katarak katarak serve --port 7860
           for i in $(seq 1 30); do curl -fs localhost:7860/docs >/dev/null && break; sleep 2; done
-          curl -fs localhost:7860/docs >/dev/null
+          curl -fs localhost:7860/docs >/dev/null || { docker logs katarak-smoke; exit 1; }
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:7860/health)" = "503"
-          docker rm -f k
+          docker rm -f katarak-smoke
