@@ -1,10 +1,10 @@
 name: Demo (GitHub Pages)
 
 # Membangun demo statis (model ONNX + Grad-CAM, berjalan di browser) dan men-deploy ke Pages.
-# Prasyarat sekali saja (lihat docs/DEPLOY.md §4):
-#   1. Settings → Pages → Source: "GitHub Actions"
-#   2. model.pt tersedia sebagai aset GitHub Release (default di bawah) atau set repository
-#      variables KATARAK_MODEL_URL + KATARAK_MODEL_SHA256.
+# Prasyarat sekali saja (lihat docs/DEPLOY.md §4): Settings → Pages → Source: "GitHub Actions".
+# Model diambil dari aset GitHub Release `model-v3-cnn-masked` (SHA-256 diverifikasi). Jika
+# rilisnya belum ada, job membuatnya sendiri dari MODEL_BOOTSTRAP_URL (sekali saja).
+# Sumber lain: repository variables KATARAK_MODEL_URL + KATARAK_MODEL_SHA256.
 
 on:
   workflow_dispatch:
@@ -26,14 +26,33 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  MODEL_TAG: model-v3-cnn-masked
+  # Salinan model.pt di Google Drive pemilik repo; hanya dipakai bila rilis belum ada.
+  MODEL_BOOTSTRAP_URL: ${{ vars.MODEL_BOOTSTRAP_URL || 'https://drive.usercontent.google.com/download?id=1MIJR3MtahhgG6WkPHG_AkFmABy1otWDf&export=download&confirm=t' }}
   KATARAK_MODEL_URL: ${{ vars.KATARAK_MODEL_URL || 'https://github.com/HioSlebeww/Projek-Katarak-Detection/releases/download/model-v3-cnn-masked/model.pt' }}
   KATARAK_MODEL_SHA256: ${{ vars.KATARAK_MODEL_SHA256 || '61f89bf41ec9fcf7063629e9698d6f4339394564ef32a38a9f0ce52477a96dbc' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # membuat rilis model bila belum ada
+      pages: read       # configure-pages (permissions job menggantikan yang di tingkat workflow)
     steps:
       - uses: actions/checkout@v7
+      - name: Pastikan model.pt tersedia di GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$MODEL_TAG" --json assets --jq '.assets[].name' | grep -qx model.pt; then
+            echo "Rilis $MODEL_TAG sudah ada."
+          else
+            curl -fsSL --retry 3 "$MODEL_BOOTSTRAP_URL" -o "$RUNNER_TEMP/model.pt"
+            echo "$KATARAK_MODEL_SHA256  $RUNNER_TEMP/model.pt" | sha256sum -c -
+            gh release create "$MODEL_TAG" "$RUNNER_TEMP/model.pt" --target "$GITHUB_SHA" \
+              --title "Model v3_cnn_masked (EfficientNet-B0)" \
+              --notes-file .github/release-notes/model-v3-cnn-masked.md
+          fi
       - uses: actions/setup-python@v7
         with:
           python-version: "3.11"

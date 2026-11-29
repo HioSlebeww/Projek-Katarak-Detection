@@ -130,15 +130,19 @@ python -m http.server 8000 --directory _site     # buka http://localhost:8000
 ```
 
 **Deploy (sekali saja):**
-1. Rilis `model.pt` sebagai aset GitHub Release dengan tag `model-v3-cnn-masked`:
-   `gh release create model-v3-cnn-masked artifacts/v3_cnn_masked/model.pt --title "Model v3_cnn_masked"`.
-   Bisa juga URL lain, diset di *Settings → Secrets and variables → Actions → Variables*:
-   `KATARAK_MODEL_URL` + `KATARAK_MODEL_SHA256`.
-2. *Settings → Pages → Build and deployment → Source: **GitHub Actions***.
-3. Merge ke `main`, atau jalankan workflow **Demo (GitHub Pages)** secara manual. Workflow
-   `.github/workflows/pages.yml` menjalankan test paritas JS, mengunduh model (SHA-256
-   diverifikasi), mengekspor ONNX, lalu men-deploy. Demo tersedia di
-   `https://hioslebeww.github.io/Projek-Katarak-Detection/`.
+1. *Settings → Pages → Build and deployment → Source: **GitHub Actions***.
+2. Merge ke `main` atau jalankan workflow **Demo (GitHub Pages)** secara manual. Workflow
+   `.github/workflows/pages.yml` menjalankan langkah berikut:
+   - memastikan `model.pt` ada di GitHub Release `model-v3-cnn-masked`. Pada run pertama
+     rilisnya dibuat otomatis dari salinan di Google Drive (`MODEL_BOOTSTRAP_URL`), dengan
+     SHA-256 diverifikasi;
+   - menjalankan test paritas JS;
+   - mengunduh model dari rilis dan mengekspor ONNX (paritas dicek);
+   - men-deploy hasilnya.
+
+   Demo tersedia di `https://hioslebeww.github.io/Projek-Katarak-Detection/`.
+3. Sumber model lain bisa diset lewat *Settings → Secrets and variables → Actions →
+   Variables*: `KATARAK_MODEL_URL` + `KATARAK_MODEL_SHA256`.
 
 **Batasan dibanding server:**
 - Pengunjung mengunduh ±31 MB pada kunjungan pertama (model + runtime WASM).
