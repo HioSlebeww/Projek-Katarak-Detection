@@ -65,7 +65,7 @@ tidak turun > 1 poin **dan** sinyal shortcut turun (probe AUC sumber normal 0,95
 
 - ✅ Demonstrasi transfer learning yang dievaluasi ketat: protokol bias, ablation pra-registrasi,
   dan test terkunci.
-- ✅ Model untuk demo (Fase 4) **dengan disclaimer**.
+- ✅ Model untuk demo (Fase 4) **dengan disclaimer** → [DEPLOY.md](DEPLOY.md).
 - ❌ Skrining/diagnosis pasien nyata, atau perangkat medis dalam bentuk apa pun.
 
 ## Keterbatasan & risiko
@@ -83,6 +83,18 @@ tidak turun > 1 poin **dan** sinyal shortcut turun (probe AUC sumber normal 0,95
 - **Probabilitas belum dikalibrasi.** Output sangat yakin (mayoritas < 0,001 atau > 0,999), dan ini
   tidak boleh dibaca sebagai "kepastian klinis".
 - **Biner saja.** Tidak mendeteksi kelainan lain dan tidak memberi grading keparahan.
+- **Tidak mengenali input di luar distribusi.** Gambar biru polos diprediksi "katarak" dengan
+  p = 0,98. API/demo menjalankan pemeriksaan heuristik (latar hitam, warna, rasio, resolusi) yang
+  memberi peringatan `looks_like_fundus=false`. Ini penyaring kasus jelas, bukan detektor OOD.
+
+## Deployment
+
+| | |
+|---|---|
+| Artefak | `model.pt` 16,3 MB (bobot + config preprocessing), SHA-256 `61f89bf4…a96dbc` |
+| Serving | `katarak serve`: FastAPI `/predict`, `/health`, `/model` + demo Gradio, Docker CPU |
+| Latency CPU (2 vCPU, 1 thread) | p50 152 ms, p95 189 ms; dengan Grad-CAM 255 ms; load 1,3 s |
+| Ambang | 0,5 (tidak di-tuning di test); demo menandai 0,2–0,8 sebagai "tidak yakin" |
 
 ## Reproduksi
 

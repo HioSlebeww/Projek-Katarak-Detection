@@ -92,14 +92,29 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
       p = 0,031, deskriptif) → FINDINGS §6.4 + [`MODEL_CARD_CNN.md`](MODEL_CARD_CNN.md)
 - [ ] (Opsional) GLCM + embedding CNN digabung; kalibrasi probabilitas (reliability diagram)
 - [ ] (Opsional) uji generalisasi pada dataset eksternal; ekstensi **4 kelas AMDNet23** (Normal, Diabetes, AMD, Cataract)
-- [ ] Tabel perbandingan akhir: akurasi, sensitivity, specificity, ROC-AUC, ukuran model, latency
-      (dikerjakan bersama Fase 4: benchmark latency CPU GLCM vs CNN/ONNX)
+- [x] Tabel perbandingan akhir: akurasi, sensitivity, specificity, ROC-AUC, ukuran model, latency
+      (test terkunci, n = 140; latency CPU 2 vCPU, end-to-end, gambar 1024 px):
 
-### ⬜ Fase 4 — Serving Minimal (bukti produksi, gaya MLE)
-- [ ] FastAPI `POST /predict` memakai `CataractClassifier` yang sudah ada + `GET /health`
-- [ ] Demo **Gradio/Streamlit** (upload → prediksi + probabilitas + Grad-CAM + disclaimer)
-- [ ] Dockerfile; deploy ke **Hugging Face Spaces**; model di HF Hub / GitHub Releases
-- [ ] (Opsional) export ONNX & benchmark latency CPU
+  | Model | Akurasi | Sens. | Spec. | AUC | Ukuran | Latency p50 |
+  |---|---|---|---|---|---|---|
+  | GLCM 42 fitur + RF (`v2_final`) | 95,7% | 97,1% | 94,4% | 0,998 | 0,4 MB | 82 ms |
+  | EfficientNet-B0 + masker (`v3_cnn_masked`) | 100% | 100% | 100% | 1,000 | 16,3 MB | 152 ms (255 ms + Grad-CAM) |
+
+### 🔄 Fase 4 — Serving Minimal (bukti produksi, gaya MLE) → [`DEPLOY.md`](DEPLOY.md)
+- [x] FastAPI `POST /predict` (+ Grad-CAM opsional), `GET /health`, `GET /model`, Swagger `/docs`;
+      validasi upload (400/413/415), 503 jika model belum ada → `katarak serve`
+- [x] `CNNPredictor`: preprocessing dibaca dari bundle `model.pt` (diuji identik dengan jalur training)
+- [x] Demo **Gradio** di proses yang sama (upload → prediksi + probabilitas + Grad-CAM + disclaimer,
+      zona "tidak yakin" 0,2–0,8, cara membaca Grad-CAM)
+- [x] **Pemeriksaan input** heuristik (`quality.py`): gambar bukan fundus diberi peringatan, karena
+      model tetap yakin pada gambar acak (gambar biru polos → "katarak" p = 0,98)
+- [x] Model diunduh dari URL + verifikasi SHA-256 (`KATARAK_MODEL_URL`/`_SHA256`), tidak di-commit
+- [x] Dockerfile (torch CPU, UID 1000, HEALTHCHECK) + metadata HF Space (`deploy/hf_space/`)
+- [x] CI: job test CNN/serving (torch CPU) + build & smoke test Docker
+- [x] Benchmark latency CPU GLCM vs CNN → `katarak benchmark`, tabel di Fase 3 & DEPLOY.md
+- [ ] **Rilis `model.pt`** (GitHub Release/HF Hub) & **deploy Space**: butuh keputusan lisensi
+      AMDNet23 (bobot = turunan data training) dan akun HF pemilik repo
+- [ ] (Opsional) export ONNX/kuantisasi INT8 & bandingkan latency
 
 ### ⬜ Fase 5 — Dokumentasi & Presentasi
 - [x] `docs/MODEL_CARD.md`: data, metrik + CI, keterbatasan, risiko bias, *intended use* (versi GLCM+RF)
@@ -112,9 +127,8 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 ## 3. Urutan Kerja Berikutnya (konkret)
 
 1. ✅ Fase 3 selesai: CNN dipilih di data dev (aturan pra-registrasi), test dibuka sekali (140/140).
-2. **Fase 4:** demo Gradio (upload → prediksi + probabilitas + Grad-CAM + disclaimer) di Hugging
-   Face Spaces; FastAPI `POST /predict`; benchmark latency CPU (GLCM vs CNN, opsional ONNX).
-   `model.pt` (16 MB) dirilis lewat GitHub Releases/HF Hub, bukan di-commit ke repo.
+2. 🔄 Fase 4: API + demo + Docker + benchmark selesai. Tersisa rilis `model.pt` dan deploy ke HF
+   Spaces (langkah pemilik repo, lihat [DEPLOY.md §4](DEPLOY.md)).
 3. **Langkah ilmiah paling bernilai:** validasi eksternal pada dataset fundus lain (kamera berbeda,
    lisensi jelas). Ini menjawab keterbatasan utama, karena test sekarang berasal dari sumber yang sama.
 4. Opsional: kalibrasi probabilitas (output CNN sangat yakin), artikel LinkedIn/Medium.

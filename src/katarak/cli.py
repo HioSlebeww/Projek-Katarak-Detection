@@ -2,7 +2,7 @@
 
 Perintah: train, evaluate, predict, audit, make-splits, bias-report, compare,
 cnn-train, cnn-evaluate, cnn-protocols, gradcam (Fase 3, butuh `pip install -e ".[deep]"`),
-rim-audit.
+rim-audit, serve, benchmark (Fase 4, butuh `pip install -e ".[serve]"`).
 """
 
 from __future__ import annotations
@@ -151,6 +151,26 @@ def _cmd_gradcam(args: argparse.Namespace) -> None:
     gradcam_report(args.model, args.split, args.data_root, args.output_dir, args.n_per_group)
 
 
+def _cmd_serve(args: argparse.Namespace) -> None:
+    import uvicorn
+
+    from .serving.api import create_app
+
+    app = create_app(model_path=args.model, with_ui=not args.no_ui)
+    if args.preload:
+        app.state.get_predictor()
+    # Di balik proxy HTTPS (HF Spaces, preview) Gradio perlu X-Forwarded-Proto agar URL-nya https.
+    uvicorn.run(app, host=args.host, port=args.port, log_level="info",
+                proxy_headers=True, forwarded_allow_ips="*")
+
+
+def _cmd_benchmark(args: argparse.Namespace) -> None:
+    from .benchmark import run_benchmark
+
+    res = run_benchmark(args.cnn, args.glcm, args.image, args.n, args.threads, args.output)
+    print(json.dumps(res, indent=2))
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="katarak", description=__doc__)
     parser.add_argument("-v", "--verbose", action="store_true")
@@ -262,6 +282,23 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--n-per-group", type=int, default=2, help="Contoh per sumber×kelas di galeri")
     p.add_argument("--eval-test", action="store_true", help="Izinkan split test")
     p.set_defaults(func=_cmd_gradcam)
+
+    p = sub.add_parser("serve", help="Fase 4: REST API + demo web (butuh `.[serve]`)")
+    p.add_argument("--model", "-m", help="model.pt (default: env KATARAK_MODEL_PATH/URL)")
+    p.add_argument("--host", default="0.0.0.0")
+    p.add_argument("--port", type=int, default=7860)
+    p.add_argument("--no-ui", action="store_true", help="Hanya API, tanpa demo Gradio")
+    p.add_argument("--preload", action="store_true", help="Muat model saat start")
+    p.set_defaults(func=_cmd_serve)
+
+    p = sub.add_parser("benchmark", help="Fase 4: latensi inferensi CPU (GLCM vs CNN)")
+    p.add_argument("--cnn", help="model.pt")
+    p.add_argument("--glcm", help="model.joblib")
+    p.add_argument("--image", help="Gambar uji (default: fundus sintetis 1024 px)")
+    p.add_argument("-n", type=int, default=30, help="Jumlah pengulangan")
+    p.add_argument("--threads", type=int, help="torch.set_num_threads")
+    p.add_argument("--output", "-o", help="Simpan JSON")
+    p.set_defaults(func=_cmd_benchmark)
     return parser
 
 

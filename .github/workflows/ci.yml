@@ -23,3 +23,33 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest
+
+  deep-serve:
+    # Test CNN (Fase 3) + serving (Fase 4) dengan torch CPU; job `test` di atas melewatinya.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install (torch CPU)
+        run: |
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev,serve]"
+      - name: Test deep + serving
+        run: pytest tests/test_deep.py tests/test_serving.py
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t katarak .
+      - name: Smoke test (tanpa model → /docs 200, /health 503)
+        run: |
+          docker run -d --name k -p 7860:7860 --entrypoint katarak katarak serve --port 7860
+          for i in $(seq 1 30); do curl -fs localhost:7860/docs >/dev/null && break; sleep 2; done
+          curl -fs localhost:7860/docs >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:7860/health)" = "503"
+          docker rm -f k

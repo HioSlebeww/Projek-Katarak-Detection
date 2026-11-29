@@ -1,0 +1,121 @@
+# Serving & Deploy (Fase 4)
+
+Satu proses menyajikan **demo web** (Gradio, di `/`) dan **REST API** (FastAPI): `GET /health`,
+`GET /model`, `POST /predict`, dokumentasi Swagger di `/docs`. Model yang dipakai adalah CNN
+`v3_cnn_masked` ([Model Card](MODEL_CARD_CNN.md)).
+
+> ⚠️ Bukan alat diagnosis medis. Setiap respons API dan halaman demo menyertakan disclaimer.
+
+## 1. Menjalankan lokal
+
+```bash
+pip install -e ".[serve]"                    # torch, fastapi, uvicorn, gradio
+katarak serve --model artifacts/v3_cnn_masked/model.pt --preload
+# → http://localhost:7860 (demo) · http://localhost:7860/docs (API)
+```
+
+Model (16 MB) tidak ada di git. Sumbernya, sesuai urutan prioritas:
+1. `--model path`;
+2. env `KATARAK_MODEL_PATH`;
+3. env `KATARAK_MODEL_URL` + `KATARAK_MODEL_SHA256` (diunduh sekali ke `~/.cache/katarak`,
+   SHA-256 diverifikasi);
+4. default `artifacts/v3_cnn_masked/model.pt`.
+
+SHA-256 model rilis `v3_cnn_masked`:
+`61f89bf41ec9fcf7063629e9698d6f4339394564ef32a38a9f0ce52477a96dbc`
+
+## 2. Memakai API
+
+```bash
+curl -F file=@fundus.jpg "http://localhost:7860/predict?gradcam=true"
+```
+
+```python
+import requests
+r = requests.post("http://localhost:7860/predict", files={"file": open("fundus.jpg", "rb")})
+print(r.json())
+```
+
+Struktur respons (dipotong; nilai ilustratif):
+
+```json
+{
+  "label": "cataract",
+  "prob_cataract": 0.9991,
+  "probabilities": {"normal": 0.0009, "cataract": 0.9991},
+  "threshold": 0.5,
+  "input_check": {"looks_like_fundus": true, "warnings": [], "stats": {"dark_fraction": 0.33}},
+  "latency_ms": 152.4,
+  "model": "v3_cnn_masked",
+  "disclaimer": "Bukan alat diagnosis medis. ..."
+}
+```
+
+| Kode | Arti |
+|---|---|
+| 400 | file kosong |
+| 413 | file > 10 MB |
+| 415 | bukan gambar yang dapat dibaca |
+| 422 | field `file` tidak dikirim |
+| 503 | model belum tersedia (cek `KATARAK_MODEL_*`) |
+
+Gambar dengan sisi > 4096 px diperkecil dulu.
+
+### Pemeriksaan input (`input_check`)
+
+Model hanya pernah melihat foto fundus. Tanpa pemeriksaan ini, **gambar apa pun tetap mendapat
+prediksi yang tampak yakin**. Contohnya, gambar biru polos diprediksi *katarak* dengan p = 0,98.
+Heuristik di `katarak/quality.py` memeriksa:
+- latar hitam/lingkaran khas fundus;
+- rasio aspek;
+- warna dominan merah-oranye;
+- resolusi dan kecerahan.
+
+Pemeriksaan ini **memperingatkan, bukan menolak**: hasil tetap dikembalikan, tetapi
+`looks_like_fundus=false` dan demo menampilkan peringatan "hasil tidak dapat diandalkan". Ini
+bukan detektor out-of-distribution yang sesungguhnya, hanya penyaring kasus yang jelas.
+
+## 3. Docker
+
+```bash
+docker build -t katarak .
+docker run -p 7860:7860 \
+  -v $PWD/artifacts/v3_cnn_masked/model.pt:/models/model.pt:ro \
+  -e KATARAK_MODEL_PATH=/models/model.pt katarak
+```
+
+Image memakai torch **CPU-only** dan berjalan sebagai UID 1000 (syarat HF Spaces), dengan
+`HEALTHCHECK` ke `/health`. CI (`.github/workflows/ci.yml`, job `docker`) membuild image dan
+menjalankan smoke test.
+
+## 4. Hugging Face Spaces (Docker Space)
+
+1. Buat Space baru → SDK **Docker** → hardware *CPU basic* (gratis).
+2. Push isi repo ini ke repo Space, dengan `deploy/hf_space/README.md` sebagai `README.md` di
+   root Space (berisi metadata `sdk: docker`, `app_port: 7860`).
+3. Sediakan model dengan salah satu cara:
+   - **Settings → Variables**: `KATARAK_MODEL_URL` (mis. aset GitHub Release) +
+     `KATARAK_MODEL_SHA256`;
+   - atau upload `model.pt` ke repo Space (Git LFS) lalu set `KATARAK_MODEL_PATH=/app/model.pt`
+     dan tambahkan `COPY model.pt /app/model.pt` di Dockerfile.
+
+> 🔒 Sebelum mempublikasikan bobot model, perhatikan bahwa lisensi AMDNet23 belum terverifikasi.
+> Bobot adalah turunan dari data training. Jangan menambahkan contoh gambar dataset ke demo.
+
+## 5. Latensi CPU
+
+`katarak benchmark --cnn artifacts/v3_cnn_masked/model.pt --glcm artifacts/v2_final/model.joblib`
+
+Lingkungan: sandbox 2 vCPU x86-64, torch 1 thread, gambar 1024 px. End-to-end per gambar:
+baca file → preprocessing → model. Data mentah:
+[`reports/2026-11-28/v4_serving/benchmark_cpu.json`](../reports/2026-11-28/v4_serving/benchmark_cpu.json).
+
+| Model | File | Parameter | Load | p50 | p95 |
+|---|---|---|---|---|---|
+| GLCM + RF (`v2_final`) | 0,4 MB | – | 0,12 s | **82 ms** | 83 ms |
+| CNN EfficientNet-B0 (`v3_cnn_masked`) | 16,3 MB | 4,0 juta | 1,3 s | 152 ms | 189 ms |
+| CNN + Grad-CAM | | | | 255 ms | 259 ms |
+
+**Trade-off:** CNN sekitar 2× lebih lambat dan 40× lebih besar, tetapi menghapus keenam kesalahan
+GLCM di test. Latensi < 0,3 detik di CPU murah sudah cukup untuk demo interaktif. Langkah lanjut
+yang bisa dilakukan: export ONNX/kuantisasi untuk perangkat yang lebih lemah.
