@@ -21,11 +21,12 @@
   ROC-AUC 0,998**, pada pasien yang belum pernah dilihat. Kesalahan tersebar antar sumber (§5.3).
 - 💡 **Tetap ada sinyal katarak yang nyata.** Dalam satu sumber saja (ODIR, kedua kelas tersedia), fitur GLCM yang
   diperkaya mencapai akurasi **99,0%**, karena katarak membuat foto fundus buram/berkabut, dan itu memang terukur oleh fitur tekstur.
-- 🧠 **CNN (EfficientNet-B0, Fase 3, data dev):** valid 99,3%, protokol lintas sumber **99,7–100%**,
-  bahkan tanpa harmonisasi. Embedding CNN tetap menyimpan informasi sumber (probe AUC 0,95–1,0),
-  tetapi classifier tidak membutuhkannya. Grad-CAM menunjukkan fokus pada diskus optik/pembuluh
-  untuk normal dan perhatian difus untuk katarak. Hipotesis shortcut "notch" sedang diuji dengan
-  ablation pra-registrasi (§6).
+- 🧠 **CNN EfficientNet-B0 (Fase 3): test terkunci 140/140 benar** (CI 95% exact: akurasi ≥ 97,4%),
+  dan keenam kesalahan GLCM ikut terselesaikan. Di data dev, protokol lintas sumber 100%, bahkan
+  tanpa harmonisasi. Kecurigaan shortcut dari Grad-CAM ("notch" di tepi masker) diuji dengan audit
+  dan ablation pra-registrasi: tepi masker adalah penanda *sumber*, bukan kelas. Masker lingkaran
+  menurunkan informasi sumber di embedding tanpa mengorbankan performa. Batasannya: test berasal
+  dari sumber yang sama, dan validasi eksternal belum dilakukan (§6.4).
 
 ## 1. Komposisi dataset
 
@@ -222,7 +223,7 @@ Laporan: [`reports/2026-11-28/v2_final/`](../reports/2026-11-28/v2_final/).
 `10419_left.jpeg`, `1021_right.jpeg`, `2437_left.jpeg` (EyePACS normal → katarak, p = 0,73–0,86);
 `478_right.jpg` (ODIR normal → katarak, p = 0,62).
 
-## 6. Fase 3: CNN transfer learning + Grad-CAM 🔄
+## 6. Fase 3: CNN transfer learning + Grad-CAM ✅
 
 *EfficientNet-B0 (bobot ImageNet), fine-tune di split v2 (train 698), early stopping memakai
 potongan train per pasien, T4 GPU. Semua angka di bagian ini dari data dev (train+valid). Test
@@ -300,7 +301,85 @@ Dua uji, keduanya di data dev ([`notebooks/colab_v3_final.ipynb`](../notebooks/c
 > perbandingan keduanya di test bersifat deskriptif. Klaim utama tetap bertumpu pada protokol dev
 > (C/D/E) yang sudah dilaporkan di atas.
 
-*Hasil uji notch dan evaluasi test CNN akan ditambahkan di §6.4 setelah notebook dijalankan.*
+### 6.4 Hasil: audit notch, ablation, dan test terkunci ✅
+
+*Run [`notebooks/colab_v3_final.ipynb`](../notebooks/colab_v3_final.ipynb), T4 GPU. Artefak agregat:
+[`reports/2026-11-28/v3_final/`](../reports/2026-11-28/v3_final/).*
+
+**(1) Audit notch (`rim-audit`, train + valid, n = 838): notch bukan isyarat kelas.**
+
+| Sumber · kelas | n | Tepi tidak rapi (skor > 0,05) | Median skor |
+|---|---|---|---|
+| lowres_cataract · katarak | 145 | **95%** | 0,070 |
+| EyePACS · normal | 289 | 39% | 0,034 |
+| cataract_series / img_series · katarak | 30 / 38 | 33% / 34% | 0,042 |
+| ODIR · katarak / normal | 196 / 138 | 1% / 1% | 0,013 / 0,009 |
+
+- Skor tepi saja hampir tidak bisa menebak label: AUC **0,55** (semua) dan 0,62 (dalam ODIR).
+  Tepi yang tidak rapi juga sering muncul di EyePACS normal.
+- Tepi masker paling khas untuk `lowres_cataract` (AUC 0,79 vs EyePACS). Jadi tepi adalah **penanda
+  sumber** sedang, bukan penanda kelas.
+- Keterbatasan: detektor ini kasar. Prevalensinya sensitif terhadap threshold (pada 0,08:
+  lowres 32%, EyePACS 17%), jadi angkanya dibaca sebagai indikasi, bukan ukuran pasti.
+
+**(2) Ablation masker lingkaran: performa tetap, informasi sumber di embedding berkurang.**
+
+| Dev | `v3_cnn_harmonized` | `v3_cnn_masked` |
+|---|---|---|
+| Valid acc [CI 95%] | 99,3% [97,8–100] | 99,3% [97,8–100] |
+| C / D acc (D sens) | 100% / 99,7% (99,5%) | 100% / **100% (100%)** |
+| Probe sumber normal: fine-tuned / ImageNet | 0,956 / 0,998 | **0,920** / **0,964** |
+| Probe sumber katarak (fine-tuned) | 1,000 | 1,000 |
+| Rasio CAM-luar / luas-luar (katarak) | 1,76× | 1,32× |
+
+- Aturan pra-registrasi terpenuhi lewat syarat (c) **probe AUC normal turun 0,036**:
+  (a) ✅, (b) ✅, (c) ✅ → **`v3_cnn_masked` terpilih**. Syarat CAM tidak terpenuhi: massa CAM di luar
+  justru naik (0,312 → 0,346), karena masker memperluas area luar dari 18% ke 27%.
+- **Membuang tepi saja sudah mengurangi informasi sumber, bahkan di embedding ImageNet yang belum
+  di-fine-tune** (0,998 → 0,964). Artinya bentuk/tepi masker kamera memang membawa identitas sumber.
+- **`example.jpg` tetap salah** (p = 0,9996) walau notch-nya dihapus. Hipotesis "notch menyebabkan
+  error ini" **terbantah**. Gambar ini beresolusi rendah dan tampak buram, sehingga bisa jadi mirip
+  kabut katarak, atau labelnya keliru. Asal sumbernya tidak diketahui, jadi tidak bisa dipastikan.
+- **Pelajaran metodologis tentang Grad-CAM.** Setelah masker, sudut gambar bernilai nol
+  untuk *semua* gambar di kedua kelas, tetapi Grad-CAM katarak tetap "panas" di sudut. Perhatian itu
+  tidak mungkin berasal dari piksel di sudut. Itu adalah fitur global (receptive field besar)
+  yang diproyeksikan ke grid 7×7. Jadi metrik "CAM di luar retina" **tidak valid sebagai detektor
+  shortcut untuk bukti yang difus** seperti katarak. Untuk kelas normal (bukti lokal: diskus,
+  pembuluh) metrik ini tetap bermakna (0,01–0,02).
+
+**(3) 🔓 Test terkunci (dibuka sekali, `cnn-evaluate`, model yang sama persis, threshold 0,5).**
+
+| Model (test yang sama, n = 140) | Akurasi | Sensitivity | Specificity | ROC-AUC | TN / FP / FN / TP |
+|---|---|---|---|---|---|
+| GLCM + RF (`v2_final`, §5.3) | 95,7% [92,4–98,6] | 97,1% | 94,4% | 0,998 | 67 / 4 / 2 / 67 |
+| **CNN `v3_cnn_masked`** | **100%** (140/140) | **100%** (69/69) | **100%** (71/71) | **1,000** | 71 / 0 / 0 / 69 |
+
+- **CI 95% exact (Clopper–Pearson):** akurasi ≥ **97,4%**, sensitivity ≥ 94,8%, specificity ≥
+  94,9%. Bootstrap per pasien tidak informatif bila tidak ada kesalahan (CI [1, 1]).
+- Benar di **setiap sumber**: ODIR (katarak 33, normal 23), EyePACS 48, lowres 24,
+  cataract_series 6, img_series 6.
+- **Keenam kesalahan GLCM semuanya diprediksi benar oleh CNN** dengan margin besar (p 0,00002–0,07
+  untuk normal, ≥ 0,9996 untuk katarak). McNemar exact: 6 vs 0, **p = 0,031**.
+- Margin keputusan lebar: normal maks p = 0,071, katarak min p = 0,609. Hanya 1 dari 140 gambar
+  yang jatuh di antara 0,1 dan 0,9. Gambar itu katarak `cataract_series` dengan pembuluh darah masih
+  terlihat jelas, kemungkinan katarak ringan, dan secara klinis memang kasus tersulit.
+- Grad-CAM test konsisten dengan valid: normal fokus diskus/makula (CAM di luar retina 1%).
+
+**Cara membaca 100% dengan jujur:**
+
+1. Ini **bukan** bukti model sempurna. Batas bawah CI 97,4% dari n = 140, dan test berasal dari
+   **sumber yang sama** dengan training (pasien baru, tetapi kamera dan dataset sama).
+2. AMDNet23 menyaring gambar berkualitas rendah dan banyak berisi katarak yang jelas terlihat.
+   Pada data ini, tugas biner ini **hampir jenuh untuk CNN**. Sisa risiko yang sebenarnya adalah
+   **validitas eksternal** (kamera lain, katarak ringan, foto buram karena fokus) dan belum teruji.
+3. Test ini **dibuka untuk kedua kalinya** (pertama untuk GLCM). Pemilihan CNN dilakukan sepenuhnya
+   di data dev dengan aturan yang ditulis sebelumnya, dan tidak ada tuning sesudahnya. Meski begitu,
+   perbandingan GLCM vs CNN di test (dan p McNemar) dibaca sebagai **deskriptif**.
+4. Kesimpulan yang didukung bukti: CNN mengungguli GLCM secara konsisten di dev (protokol C/D)
+   dan di test, dan keunggulannya bukan karena shortcut sumber (protokol D 100% tanpa ODIR saat
+   training, error GLCM pada sumber satu-kelas hilang). Namun embedding CNN tetap menyimpan
+   identitas sumber (probe 0,92–1,0), sehingga **validasi pada dataset eksternal adalah langkah
+   berikutnya yang paling penting**.
 
 ## Catatan untuk pengguna AMDNet23 lainnya
 

@@ -74,7 +74,7 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 - [ ] Interpretabilitas: SHAP; galeri gambar yang salah prediksi per sumber
 - [ ] Tracking eksperimen: MLflow (atau tabel `results.csv` otomatis)
 
-### 🔄 Fase 3 — Deep Learning & Explainability ⭐
+### ✅ Fase 3 — Deep Learning & Explainability ⭐
 - [x] `katarak.deep`: PyTorch + torchvision (EfficientNet-B0 default; ResNet/MobileNet/ConvNeXt didukung),
       bobot ImageNet, AdamW + warmup-cosine, AMP, seed, cache gambar (Drive dibaca sekali)
 - [x] Augmentasi, early stopping pada **potongan train per pasien** (valid & test tidak memengaruhi training)
@@ -86,11 +86,14 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
       embedding 0,95–1,0; Grad-CAM: fokus diskus/pembuluh (normal), difus ke tepi (katarak) → FINDINGS §6
 - [x] Hipotesis shortcut "notch" dari Grad-CAM → `katarak rim-audit`, config `v3_cnn_masked`
       (masker lingkaran), aturan seleksi **pra-registrasi**, `katarak cnn-evaluate` (test tanpa latih ulang)
-- [ ] 🔄 **Jalankan `notebooks/colab_v3_final.ipynb`** → audit notch + ablation → seleksi otomatis →
-      test CNN (sekali) → tulis FINDINGS §6.4 + Model Card CNN
+- [x] Run `colab_v3_final.ipynb`: tepi masker = penanda *sumber*, bukan kelas (AUC 0,55); masker
+      lingkaran menurunkan probe sumber 0,956 → 0,920 tanpa menurunkan performa → `v3_cnn_masked` terpilih
+- [x] **Test terkunci CNN: 140/140** (CI exact ≥ 97,4%), keenam error GLCM terselesaikan (McNemar
+      p = 0,031, deskriptif) → FINDINGS §6.4 + [`MODEL_CARD_CNN.md`](MODEL_CARD_CNN.md)
 - [ ] (Opsional) GLCM + embedding CNN digabung; kalibrasi probabilitas (reliability diagram)
 - [ ] (Opsional) uji generalisasi pada dataset eksternal; ekstensi **4 kelas AMDNet23** (Normal, Diabetes, AMD, Cataract)
 - [ ] Tabel perbandingan akhir: akurasi, sensitivity, specificity, ROC-AUC, ukuran model, latency
+      (dikerjakan bersama Fase 4: benchmark latency CPU GLCM vs CNN/ONNX)
 
 ### ⬜ Fase 4 — Serving Minimal (bukti produksi, gaya MLE)
 - [ ] FastAPI `POST /predict` memakai `CataractClassifier` yang sudah ada + `GET /health`
@@ -108,13 +111,13 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 
 ## 3. Urutan Kerja Berikutnya (konkret)
 
-1. ✅ `notebooks/colab_v3_cnn.ipynb` dijalankan; hasil dianalisis di FINDINGS §6.1–6.3.
-2. Jalankan `notebooks/colab_v3_final.ipynb` (runtime **T4 GPU**, *Run all*, ±25 menit) → bagikan
-   `katarak_results/v3_final`. Notebook memilih CNN dengan aturan pra-registrasi (data dev saja) lalu
-   membuka test **satu kali** (`katarak cnn-evaluate --eval-test`). Test sudah pernah dibuka untuk
-   GLCM, dan ini dicatat terbuka di laporan.
-3. Tulis FINDINGS §6.4 (hasil notch + test CNN vs GLCM) dan Model Card versi CNN.
-4. Fase 4: demo Gradio (prediksi + Grad-CAM + disclaimer) di Hugging Face Spaces.
+1. ✅ Fase 3 selesai: CNN dipilih di data dev (aturan pra-registrasi), test dibuka sekali (140/140).
+2. **Fase 4:** demo Gradio (upload → prediksi + probabilitas + Grad-CAM + disclaimer) di Hugging
+   Face Spaces; FastAPI `POST /predict`; benchmark latency CPU (GLCM vs CNN, opsional ONNX).
+   `model.pt` (16 MB) dirilis lewat GitHub Releases/HF Hub, bukan di-commit ke repo.
+3. **Langkah ilmiah paling bernilai:** validasi eksternal pada dataset fundus lain (kamera berbeda,
+   lisensi jelas). Ini menjawab keterbatasan utama, karena test sekarang berasal dari sumber yang sama.
+4. Opsional: kalibrasi probabilitas (output CNN sangat yakin), artikel LinkedIn/Medium.
 
 ## 4. Skill yang Ditunjukkan ke Rekruter
 
@@ -136,7 +139,9 @@ proyek ini akan menonjol dibanding proyek "akurasi 95%" pada umumnya.
 > under cross-source evaluation. Fixed it with patient-level re-splitting and cross-source image
 > harmonization, raising cross-source sensitivity to 97%; selected models via nested patient-grouped
 > CV with bootstrap CIs (6 models within ±1 pt → preprocessing mattered more than the algorithm);
-> final locked test set: 95.7% accuracy, 97.1% sensitivity, ROC-AUC 0.998 on unseen patients,
-> then compared GLCM-based classical models
-> with CNN transfer learning (PyTorch) using locked test-set evaluation, bootstrap CIs and
-> Grad-CAM; served the best model via FastAPI/Gradio on Hugging Face Spaces.
+> final locked test set: 95.7% accuracy, 97.1% sensitivity, ROC-AUC 0.998 on unseen patients.
+> Fine-tuned EfficientNet-B0 (PyTorch) reached 100% cross-source accuracy; used Grad-CAM to form a
+> shortcut hypothesis (camera-mask notch), tested it with a dataset audit and a pre-registered
+> ablation (circle masking cut source information in embeddings, probe AUC 0.96→0.92, at no
+> accuracy cost); locked test 140/140 (exact 95% CI ≥ 97.4%), fixing all 6 classical-model errors;
+> documented limits (same-source test, no external validation) in model cards.

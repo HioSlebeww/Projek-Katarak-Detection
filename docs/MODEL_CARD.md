@@ -3,6 +3,9 @@
 > ⚠️ **Bukan alat diagnosis medis.** Proyek riset/edukasi (portofolio), tidak divalidasi secara
 > klinis, dan tidak boleh dipakai untuk keputusan perawatan pasien.
 
+> Model CNN (Fase 3, test 140/140) punya kartu sendiri: [MODEL_CARD_CNN.md](MODEL_CARD_CNN.md).
+> Model GLCM + RF ini tetap dipertahankan sebagai baseline yang dapat diinterpretasi.
+
 ## Ringkasan
 
 | | |

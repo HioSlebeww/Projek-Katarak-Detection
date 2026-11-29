@@ -1,0 +1,57 @@
+{
+  "split": "test",
+  "n": 140,
+  "cam_outside_mean": 0.1720798355863995,
+  "area_outside_mean": 0.2566208375091108,
+  "cam_outside_errors": null,
+  "per_source": [
+    {
+      "source": "cataract_series",
+      "class_name": "cataract",
+      "n": 6,
+      "accuracy": 1.0,
+      "cam_outside": 0.3858,
+      "area_outside": 0.28
+    },
+    {
+      "source": "eyepacs",
+      "class_name": "normal",
+      "n": 48,
+      "accuracy": 1.0,
+      "cam_outside": 0.0086,
+      "area_outside": 0.2267
+    },
+    {
+      "source": "img_series",
+      "class_name": "cataract",
+      "n": 6,
+      "accuracy": 1.0,
+      "cam_outside": 0.3957,
+      "area_outside": 0.2792
+    },
+    {
+      "source": "lowres_cataract",
+      "class_name": "cataract",
+      "n": 24,
+      "accuracy": 1.0,
+      "cam_outside": 0.3441,
+      "area_outside": 0.2682
+    },
+    {
+      "source": "odir",
+      "class_name": "cataract",
+      "n": 33,
+      "accuracy": 1.0,
+      "cam_outside": 0.3158,
+      "area_outside": 0.2686
+    },
+    {
+      "source": "odir",
+      "class_name": "normal",
+      "n": 23,
+      "accuracy": 1.0,
+      "cam_outside": 0.0134,
+      "area_outside": 0.2778
+    }
+  ]
+}

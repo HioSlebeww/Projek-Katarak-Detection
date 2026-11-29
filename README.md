@@ -25,9 +25,10 @@ sumber yang tidak pernah dilihat) adalah ujian paling jujur untuk generalisasi.
 | v2 final: RF ter-tuning (nested CV) | – | 98,6% bal. acc [97,6–99,3] | – | 99,0% bal. acc / 98,0% |
 | 🎯 **Test set terkunci** (140 gambar, pasien baru, dibuka satu kali) | **95,7%** [92,4–98,6] · sens. **97,1%** · spec. 94,4% · AUC **0,998** | | | |
 | CNN EfficientNet-B0 (fine-tune, raw / harmonized) | valid 99,3% [97,8–100] | – | 100% | **99,7–100% / 99,5–100%** |
-| CNN: ablation masker lingkaran + test terkunci | *notebook siap (`colab_v3_final.ipynb`), aturan seleksi pra-registrasi* | | | |
+| CNN + masker lingkaran (dipilih dengan aturan pra-registrasi) | valid 99,3% | – | 100% | **100% / 100%** |
+| 🎯 **CNN, test terkunci** (140 gambar yang sama, [Model Card CNN](docs/MODEL_CARD_CNN.md)) | **100%** (140/140, CI exact ≥ 97,4%) · sens. **100%** · spec. **100%** · semua 6 error GLCM terselesaikan | | | |
 
-> 🔎 **Cerita proyek dalam 3 langkah:**
+> 🔎 **Cerita proyek dalam 4 langkah:**
 > 1. **Audit:** kelas bisa ditebak **93,7%** hanya dari metadata file. AMDNet23 menyusun tiap kelas
 >    dari dataset sumber berbeda. Ditemukan pula 23 salinan dan 37 pasien bocor antar split.
 >    Pada sumber baru, **1 dari 4 katarak terlewat**.
@@ -38,6 +39,12 @@ sumber yang tidak pernah dilihat) adalah ujian paling jujur untuk generalisasi.
 >    pilihan algoritma**. Test set dibuka **satu kali** di akhir: **95,7% akurasi, 97,1%
 >    sensitivity**. Angka ini mirip angka skripsi, tetapi kini bebas kebocoran dan tahan lintas
 >    sumber. Detail & keterbatasan: [Model Card](docs/MODEL_CARD.md).
+> 4. **Deep learning + explainability:** EfficientNet-B0 mencapai lintas sumber 100%, bahkan tanpa
+>    harmonisasi. Grad-CAM memunculkan kecurigaan shortcut ("notch" di tepi masker kamera), lalu
+>    diuji dengan audit dan **ablation pra-registrasi**: tepi masker ternyata penanda *sumber*, bukan
+>    kelas. Masker lingkaran mengurangi informasi sumber tanpa mengorbankan performa. Test terkunci:
+>    **140/140** (CI ≥ 97,4%), dan keenam error GLCM terselesaikan. Batasannya: test berasal dari
+>    sumber yang sama dan validasi eksternal belum ada ([Model Card CNN](docs/MODEL_CARD_CNN.md)).
 
 ## Pipeline
 
@@ -74,7 +81,7 @@ katarak cnn-train -c configs/v3_cnn_harmonized.yaml          # fine-tune, evalua
 katarak cnn-protocols -c configs/v3_cnn_harmonized.yaml      # protokol bias C/D/E
 katarak gradcam -m artifacts/v3_cnn_harmonized/model.pt      # Grad-CAM + perhatian di luar retina
 katarak rim-audit --data-root data/raw                       # audit "notch" tepi masker (train+valid)
-katarak cnn-evaluate -m artifacts/<exp>/model.pt --split test --eval-test  # test, tanpa latih ulang
+katarak cnn-evaluate -m artifacts/v3_cnn_masked/model.pt --split test --eval-test  # test, SATU KALI
 katarak predict -m artifacts/baseline_glcm_rf/model.joblib path/ke/gambar.jpg
 katarak evaluate -m artifacts/baseline_glcm_rf/model.joblib -d data/raw/valid
 ```
@@ -154,7 +161,7 @@ CI GitHub Actions menjalankan lint + test di Python 3.10 & 3.12 pada setiap push
 
 Lihat [docs/ROADMAP.md](docs/ROADMAP.md). Ringkasnya: evaluasi yang ketat & audit bias →
 perbandingan model klasik ✅ (test terkunci, [Model Card](docs/MODEL_CARD.md)) → CNN transfer
-learning + Grad-CAM → demo web.
+learning + Grad-CAM ✅ ([Model Card CNN](docs/MODEL_CARD_CNN.md)) → demo web.
 
 ## Lisensi
 
