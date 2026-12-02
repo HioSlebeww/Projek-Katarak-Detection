@@ -53,3 +53,27 @@ jobs:
           curl -fs localhost:7860/docs >/dev/null || { docker logs katarak-smoke; exit 1; }
           test "$(curl -s -o /dev/null -w '%{http_code}' localhost:7860/health)" = "503"
           docker rm -f katarak-smoke
+
+  hf-space:
+    # Uji end-to-end Dockerfile HF Space: kode dari GitHub (commit ini), model dari GitHub Release.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image Space (kode dipasang dari commit ini)
+        run: |
+          docker build -t katarak-space \
+            --build-arg KATARAK_REF=${{ github.event.pull_request.head.sha || github.sha }} \
+            deploy/hf_space
+      - name: Smoke test (unduh model dari Release → /health 200 → /predict)
+        run: |
+          docker run -d --name katarak-space -p 7860:7860 katarak-space
+          for i in $(seq 1 60); do curl -fs localhost:7860/health >/dev/null && break; sleep 3; done
+          curl -fs localhost:7860/health || { docker logs katarak-space; exit 1; }
+          curl -fs -F file=@web/examples/fundus_sintetis.jpg 'localhost:7860/predict?gradcam=true' \
+            -o predict.json || { docker logs katarak-space; exit 1; }
+          python3 -c "import json; r = json.load(open('predict.json')); \
+          print({k: r[k] for k in ('label', 'prob_cataract')}); \
+          assert r['label'] == 'normal' and abs(r['prob_cataract'] - 0.302) < 0.01, r; \
+          assert len(r['gradcam_png_base64']) > 1000"
+          test "$(curl -s -o /dev/null -w '%{http_code}' localhost:7860/)" = "200"
+          docker rm -f katarak-space
