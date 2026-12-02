@@ -20,6 +20,9 @@ foto tidak diunggah ke server. Contoh di GIF adalah gambar **buatan**. Foto data
 dipublikasikan ulang karena lisensinya belum jelas. Contoh kedua ("bukan fundus") memperlihatkan
 pemeriksaan input yang memperingatkan bila gambar bukan foto fundus.
 
+Ingin men-deploy sendiri (gratis)? Ikuti [tutorial deploy](docs/TUTORIAL_DEPLOY.md): GitHub Pages
+dan Hugging Face Spaces (REST API + demo Gradio), langkah demi langkah lewat browser.
+
 > ⚠️ **Disclaimer:** proyek ini untuk edukasi/riset, **bukan alat diagnosis medis**.
 
 ## ✨ Sorotan
@@ -259,12 +262,14 @@ src/katarak/        package: data, preprocessing, features, models, train, infer
                     audit, sources, bias, splits, compare, cli
 src/katarak/deep/   Fase 3: data, models, engine (training), gradcam, experiment, predictor
 src/katarak/serving/ Fase 4: REST API (FastAPI), demo Gradio, unduh model + verifikasi SHA
-Dockerfile          image CPU untuk API + demo (kompatibel HF Spaces) → docs/DEPLOY.md
+Dockerfile          image CPU untuk API + demo (dari source lokal) → docs/DEPLOY.md
+deploy/hf_space/    README + Dockerfile siap pakai untuk Hugging Face Space (kode & model dari GitHub)
 web/                demo statis GitHub Pages: ONNX Runtime Web + preprocessing JavaScript
 scripts/            build_web.sh (ekspor ONNX + vendor runtime → _site/), make_figures.py (grafik README)
 tests/              unit & integration test (dataset sintetis, tanpa data asli)
 docs/FINDINGS.md    analisis bias dataset & evaluasi terkontrol
 docs/ROADMAP.md     rencana pengembangan
+docs/TUTORIAL_DEPLOY.md  tutorial deploy gratis (GitHub Pages, Hugging Face Spaces, lokal)
 docs/PORTFOLIO.md   poin CV, draf artikel LinkedIn, bahan wawancara
 docs/assets/        GIF demo & grafik README (dibuat dari reports/, tanpa foto pasien)
 reports/            laporan hasil run pada dataset asli (agregat, tanpa gambar)

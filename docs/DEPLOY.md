@@ -156,17 +156,20 @@ python -m http.server 8000 --directory _site     # buka http://localhost:8000
 
 ## 5. Hugging Face Spaces (Docker Space)
 
-1. Buat Space baru → SDK **Docker** → hardware *CPU basic* (gratis).
-2. Push isi repo ini ke repo Space, dengan `deploy/hf_space/README.md` sebagai `README.md` di
-   root Space (berisi metadata `sdk: docker`, `app_port: 7860`).
-3. Sediakan model dengan salah satu cara:
-   - **Settings → Variables**: `KATARAK_MODEL_URL` (mis. aset GitHub Release) +
-     `KATARAK_MODEL_SHA256`;
-   - atau upload `model.pt` ke repo Space (Git LFS) lalu set `KATARAK_MODEL_PATH=/app/model.pt`
-     dan tambahkan `COPY model.pt /app/model.pt` di Dockerfile.
+**Tutorial langkah demi langkah (gratis, lewat browser): [TUTORIAL_DEPLOY.md](TUTORIAL_DEPLOY.md) §B.**
 
-> 🔒 Sebelum mempublikasikan bobot model, perhatikan bahwa lisensi AMDNet23 belum terverifikasi.
-> Bobot adalah turunan dari data training. Jangan menambahkan contoh gambar dataset ke demo.
+Ringkasnya, Space cukup berisi 2 file dari `deploy/hf_space/`:
+
+- `README.md`: metadata Space (`sdk: docker`, `app_port: 7860`);
+- `Dockerfile`: memasang paket dari GitHub (`ARG KATARAK_REF`, default `main`) dan menyetel
+  `KATARAK_MODEL_URL` + `KATARAK_MODEL_SHA256` ke aset GitHub Release, sehingga model diunduh dan
+  diverifikasi saat start. Tidak perlu menyalin kode atau Git LFS.
+
+Job CI `hf-space` membangun Dockerfile ini dari commit yang diuji, lalu mengecek `/health`,
+`/predict` (+ Grad-CAM) pada gambar contoh sintetis, dan halaman demo.
+
+> 🔒 Bobot model sudah publik (GitHub Release), sedangkan lisensi AMDNet23 belum terverifikasi.
+> Jangan menambahkan contoh gambar dataset ke demo.
 
 ## 6. Latensi CPU
 
